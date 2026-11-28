@@ -328,7 +328,15 @@ function ContactPage() {
                                     feedback.ok ? 'contact-feedback--ok' : 'contact-feedback--err'
                                 }`}
                             >
-                                {feedback.text}
+                                <span>{feedback.text}</span>
+                                <button
+                                    type="button"
+                                    className="contact-feedback__close"
+                                    aria-label="Đóng thông báo"
+                                    onClick={() => setFeedback(null)}
+                                >
+                                    ×
+                                </button>
                             </div>
                         )}
 

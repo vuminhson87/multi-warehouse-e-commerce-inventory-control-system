@@ -208,7 +208,15 @@ function OrderResultPage() {
                                     : 'order-result-feedback--err'
                         }`}
                     >
-                        {feedback.message}
+                        <span>{feedback.message}</span>
+                        <button
+                            type="button"
+                            className="order-result-feedback__close"
+                            aria-label="Đóng thông báo"
+                            onClick={() => setFeedback(null)}
+                        >
+                            ×
+                        </button>
                     </div>
                 )}
 

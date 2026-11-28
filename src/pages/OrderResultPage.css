@@ -67,11 +67,38 @@
 }
 
 .order-result-feedback {
-    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
     border-radius: 8px;
     margin-bottom: 20px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
+}
+
+.order-result-feedback__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: #71717a;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.order-result-feedback__close:hover {
+    background: #e4e4e7;
+    color: #18181b;
 }
 
 .order-result-feedback--ok {
