@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard'
 import ProductPagination from '../components/ProductPagination'
 import ProductSearchInput from '../components/ProductSearchInput'
 import LucideIcon from '../components/LucideIcon'
+import MgmtPicker from '../components/MgmtPicker'
 import { scoreProductMatch } from '../utils/productSearch'
 import './ProductCatalogPage.css'
 
@@ -211,19 +212,21 @@ function ProductCatalogPage() {
                         ))}
                     </div>
 
-                    <label className="catalog-sort">
+                    <div className="catalog-sort">
                         <span className="catalog-sr">Sắp xếp</span>
-                        <select
+                        <MgmtPicker
+                            ariaLabel="Sắp xếp"
+                            containerStyle={{ minWidth: 165 }}
+                            triggerStyle={{
+                                height: 38,
+                                fontSize: 13,
+                                borderColor: 'var(--ui-border)',
+                            }}
                             value={sort}
-                            onChange={(event) => go({ sort: event.target.value })}
-                        >
-                            {SORT_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                            options={SORT_OPTIONS}
+                            onChange={(val) => go({ sort: val })}
+                        />
+                    </div>
                 </div>
 
                 <CatalogSearchBox

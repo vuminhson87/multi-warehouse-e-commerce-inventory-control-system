@@ -7,6 +7,7 @@ import {
   getCustomerUnreadApi,
   sendCustomerMessageApi,
 } from '../services/chatApi.js'
+import MgmtPicker from './MgmtPicker'
 import './SupportChatWidget.css'
 
 const WAREHOUSE_OPTIONS = [
@@ -334,17 +335,17 @@ function SupportChatWidgetInner({ currentUser, token, authLoading }) {
           {mode === 'STAFF' && (
             <div className="scw-warehouse-bar">
               <span>Chọn kho:</span>
-              <select
-                className="scw-warehouse-select"
-                value={warehouseId}
-                onChange={(e) => setWarehouseId(Number(e.target.value))}
-              >
-                {WAREHOUSE_OPTIONS.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.label}
-                  </option>
-                ))}
-              </select>
+              <MgmtPicker
+                ariaLabel="Chọn kho"
+                containerStyle={{ flex: 1, minWidth: 0 }}
+                triggerStyle={{ height: 34, fontSize: 13 }}
+                value={String(warehouseId)}
+                options={WAREHOUSE_OPTIONS.map((w) => ({
+                  value: String(w.id),
+                  label: w.label,
+                }))}
+                onChange={(val) => setWarehouseId(Number(val))}
+              />
             </div>
           )}
 

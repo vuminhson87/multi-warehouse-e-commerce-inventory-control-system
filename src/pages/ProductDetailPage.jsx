@@ -6,6 +6,7 @@ import { loadProduct, loadProductAvailability } from '../services/productApi.js'
 import { useWishlist } from '../context/WishlistContext'
 import { formatPrice } from '../utils/format'
 import LucideIcon from '../components/LucideIcon'
+import MgmtPicker from '../components/MgmtPicker'
 import ProductImage from '../components/ProductImage'
 
 const MAX_QUANTITY_PER_PRODUCT = 100
@@ -156,22 +157,26 @@ function ProductDetailContent({ productId }) {
 
                         <div className="pd-warehouse-field">
                             <label htmlFor="pd-warehouse">Xem tồn theo kho</label>
-                            <select
+                            <MgmtPicker
                                 id="pd-warehouse"
+                                ariaLabel="Xem tồn theo kho"
+                                containerStyle={{ width: '100%' }}
+                                triggerStyle={{ height: 42, borderColor: 'var(--ui-border)' }}
                                 value={selectedWarehouse ? String(selectedWarehouse.id) : ''}
-                                onChange={handleWarehouseChange}
                                 disabled={warehouseOptions.length === 0}
-                                aria-describedby="pd-warehouse-note"
-                            >
-                                {warehouseOptions.length === 0 && <option value="">Chưa có kho</option>}
-                                {warehouseOptions.map((warehouse) => (
-                                    <option key={warehouse.id} value={warehouse.id}>
-                                        {warehouse.name} — {warehouse.available > 0
+                                placeholder="Chưa có kho"
+                                options={warehouseOptions.map((warehouse) => ({
+                                    value: String(warehouse.id),
+                                    label: `${warehouse.name} — ${
+                                        warehouse.available > 0
                                             ? `Còn ${warehouse.available} sản phẩm`
-                                            : 'Hết hàng'}
-                                    </option>
-                                ))}
-                            </select>
+                                            : 'Hết hàng'
+                                    }`,
+                                }))}
+                                onChange={(val) =>
+                                    handleWarehouseChange({ target: { value: val } })
+                                }
+                            />
                             <p id="pd-warehouse-note" className="pd-warehouse-note">
                                 Hệ thống xác nhận kho xuất hàng khi đặt đơn.
                             </p>

@@ -223,7 +223,7 @@
 .featured-panel__fields {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
 }
 
 .featured-panel__field {
@@ -239,6 +239,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-height: 24px;
 }
 
 .featured-panel__field small {
@@ -247,18 +248,18 @@
 }
 
 .featured-panel__char-count {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--ui-muted);
     font-weight: normal;
 }
 
 .featured-panel__textarea {
     height: auto;
-    min-height: 64px;
-    padding: 8px 12px;
-    resize: vertical;
+    min-height: 78px;
+    padding: 10px 12px;
+    resize: none;
     font-family: inherit;
-    line-height: 1.4;
+    line-height: 1.5;
 }
 
 .featured-panel__swap-select {
@@ -287,16 +288,17 @@
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-control);
     background: var(--ui-surface);
-    padding: 14px;
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    min-height: 180px;
+    gap: 12px;
+    min-height: 220px;
 }
 
 .featured-panel__preview-media {
     width: 100%;
-    height: 110px;
+    height: 180px;
+    padding: 12px;
     border-radius: 6px;
     background: #ffffff;
     border: 1px solid var(--ui-border);

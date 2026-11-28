@@ -5,6 +5,7 @@ import { uploadProductImage } from '../services/productApi'
 import { handleImageError, resolveMediaUrl } from '../utils/format'
 import { removeImageBackground } from '../utils/imageBackgroundRemoval'
 import LucideIcon from './LucideIcon'
+import MgmtPicker from './MgmtPicker'
 
 const ALLOWED_IMAGE_TYPES = new Set([
     'image/png',
@@ -55,23 +56,27 @@ export function ProductMainFields({
             />
 
             <label htmlFor={`${idPrefix}-category`}>Danh mục *</label>
-            <select
+            <MgmtPicker
                 id={`${idPrefix}-category`}
-                name={customCategoryMode ? 'category-preset' : 'category'}
+                ariaLabel="Danh mục"
+                containerStyle={{ width: '100%' }}
                 value={selectValue}
-                onChange={handleCategorySelectChange}
-                required={!customCategoryMode}
-            >
-                <option value="">-- Chọn danh mục --</option>
-                {categories.map((category) => (
-                    <option key={category} value={category}>
-                        {category}
-                    </option>
-                ))}
-                <option value={CUSTOM_CATEGORY_OPTION}>
-                    + Nhập danh mục khác...
-                </option>
-            </select>
+                placeholder="-- Chọn danh mục --"
+                options={[
+                    { value: '', label: '-- Chọn danh mục --' },
+                    ...categories.map((category) => ({
+                        value: category,
+                        label: category,
+                    })),
+                    {
+                        value: CUSTOM_CATEGORY_OPTION,
+                        label: '+ Nhập danh mục khác...',
+                    },
+                ]}
+                onChange={(value) =>
+                    handleCategorySelectChange({ target: { value } })
+                }
+            />
 
             {customCategoryMode && (
                 <>

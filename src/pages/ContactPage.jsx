@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import { useWishlist } from '../context/WishlistContext'
 import { submitContactApi } from '../services/contactApi.js'
 import LucideIcon from '../components/LucideIcon'
+import MgmtPicker from '../components/MgmtPicker'
 import './ContactPage.css'
 
 const WAREHOUSE_BRANCHES = [
@@ -379,35 +380,37 @@ function ContactPage() {
                                     <label htmlFor="contact-topic">
                                         Chủ đề hỗ trợ <span>*</span>
                                     </label>
-                                    <select
+                                    <MgmtPicker
                                         id="contact-topic"
-                                        className="contact-select"
+                                        ariaLabel="Chủ đề hỗ trợ"
+                                        containerStyle={{ width: '100%' }}
+                                        triggerStyle={{ height: 42, borderColor: 'var(--ui-border)' }}
                                         value={topic}
-                                        onChange={(e) => setTopic(e.target.value)}
-                                    >
-                                        {SUPPORT_TOPICS.map((item) => (
-                                            <option key={item} value={item}>
-                                                {item}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        options={SUPPORT_TOPICS.map((item) => ({
+                                            value: item,
+                                            label: item,
+                                        }))}
+                                        onChange={(val) => setTopic(val)}
+                                    />
                                 </div>
 
                                 <div className="contact-field">
                                     <label htmlFor="contact-warehouse">Kho hàng liên quan</label>
-                                    <select
+                                    <MgmtPicker
                                         id="contact-warehouse"
-                                        className="contact-select"
+                                        ariaLabel="Kho hàng liên quan"
+                                        containerStyle={{ width: '100%' }}
+                                        triggerStyle={{ height: 42, borderColor: 'var(--ui-border)' }}
                                         value={warehouseCode}
-                                        onChange={(e) => setWarehouseCode(e.target.value)}
-                                    >
-                                        <option value="">Không chọn cụ thể</option>
-                                        {WAREHOUSE_BRANCHES.map((w) => (
-                                            <option key={w.code} value={w.code}>
-                                                {w.regionLabel} — {w.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        options={[
+                                            { value: '', label: 'Không chọn cụ thể' },
+                                            ...WAREHOUSE_BRANCHES.map((w) => ({
+                                                value: w.code,
+                                                label: `${w.regionLabel} — ${w.name}`,
+                                            })),
+                                        ]}
+                                        onChange={(val) => setWarehouseCode(val)}
+                                    />
                                 </div>
 
                                 <div className="contact-field">

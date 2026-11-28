@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import LucideIcon from '../components/LucideIcon'
+import MgmtPicker from '../components/MgmtPicker'
 import ProductPagination from '../components/ProductPagination'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -480,26 +481,24 @@ function AdminOrderProcessingPage() {
                                             <label htmlFor="tracking-stage-select" style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
                                                 Mốc tiến độ mới
                                             </label>
-                                            <select
+                                            <MgmtPicker
                                                 id="tracking-stage-select"
-                                                className="mgmt-select"
-                                                style={{ width: '100%' }}
+                                                ariaLabel="Mốc tiến độ mới"
+                                                containerStyle={{ width: '100%' }}
                                                 value={trackingStage}
-                                                onChange={(e) => setTrackingStage(e.target.value)}
-                                            >
-                                                {ADMIN_TRACKABLE_STAGES.map((stageOption) => {
+                                                options={ADMIN_TRACKABLE_STAGES.map((stageOption) => {
                                                     const currentMax = (pickingOrder.trackingEvents ?? []).reduce(
                                                         (max, ev) => Math.max(max, DELIVERY_STAGE_RANK[ev.stage] ?? 0),
                                                         0
                                                     )
-                                                    const disabled = DELIVERY_STAGE_RANK[stageOption] < currentMax
-                                                    return (
-                                                        <option key={stageOption} value={stageOption} disabled={disabled}>
-                                                            {getDeliveryStageLabel(stageOption)}
-                                                        </option>
-                                                    )
+                                                    return {
+                                                        value: stageOption,
+                                                        label: getDeliveryStageLabel(stageOption),
+                                                        disabled: DELIVERY_STAGE_RANK[stageOption] < currentMax,
+                                                    }
                                                 })}
-                                            </select>
+                                                onChange={(val) => setTrackingStage(val)}
+                                            />
                                         </div>
                                         <div>
                                             <label htmlFor="tracking-code-input" style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>

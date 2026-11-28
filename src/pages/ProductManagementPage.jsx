@@ -6,6 +6,7 @@ import ProductThumb from '../components/ProductThumb'
 import ProductPagination from '../components/ProductPagination'
 import FeaturedProductsPanel from '../components/FeaturedProductsPanel'
 import LucideIcon from '../components/LucideIcon'
+import MgmtPicker from '../components/MgmtPicker'
 import { formatPrice } from '../utils/format'
 
 const ADMIN_PRODUCTS_PATH = '/admin/products'
@@ -151,35 +152,32 @@ function ProductManagementPage() {
                         aria-label="Tìm kiếm sản phẩm"
                     />
 
-                    <select
-                        className="mgmt-select"
+                    <MgmtPicker
+                        ariaLabel="Lọc theo danh mục"
+                        containerStyle={{ flex: 'none', minWidth: 160 }}
                         value={category}
-                        onChange={(event) => {
-                            const value = event.target.value
+                        options={categories.map((item) => ({
+                            value: item,
+                            label: item,
+                        }))}
+                        onChange={(value) =>
                             updateFilter('category', value === 'Tất cả' ? '' : value)
-                        }}
-                        aria-label="Lọc theo danh mục"
-                    >
-                        {categories.map((item) => (
-                            <option key={item} value={item}>
-                                {item}
-                            </option>
-                        ))}
-                    </select>
+                        }
+                    />
 
-                    <select
-                        className="mgmt-select"
+                    <MgmtPicker
+                        ariaLabel="Lọc theo trạng thái kinh doanh"
+                        containerStyle={{ flex: 'none', minWidth: 180 }}
                         value={statusFilter}
-                        onChange={(event) => {
-                            const value = event.target.value
+                        options={[
+                            { value: 'ALL', label: 'Mọi trạng thái' },
+                            { value: 'ACTIVE', label: 'Đang kinh doanh' },
+                            { value: 'DISCONTINUED', label: 'Ngừng kinh doanh' },
+                        ]}
+                        onChange={(value) =>
                             updateFilter('status', value === 'ALL' ? '' : value)
-                        }}
-                        aria-label="Lọc theo trạng thái kinh doanh"
-                    >
-                        <option value="ALL">Mọi trạng thái</option>
-                        <option value="ACTIVE">Đang kinh doanh</option>
-                        <option value="DISCONTINUED">Ngừng kinh doanh</option>
-                    </select>
+                        }
+                    />
                 </div>
 
                 <div className="mgmt-table-wrap">
@@ -228,25 +226,21 @@ function ProductManagementPage() {
                                             </span>
                                         </td>
                                         <td>
-                                            <select
-                                                className="mgmt-select"
-                                                value={product.status ?? 'ACTIVE'}
+                                            <MgmtPicker
+                                                ariaLabel={`Trạng thái kinh doanh của ${product.name}`}
+                                                containerStyle={{ minWidth: 165 }}
+                                                triggerStyle={{ height: 34, fontSize: 13 }}
+                                                fixedMenu
                                                 disabled={pending}
-                                                onChange={(event) =>
-                                                    changeStatus(
-                                                        product.id,
-                                                        event.target.value
-                                                    )
+                                                value={product.status ?? 'ACTIVE'}
+                                                options={[
+                                                    { value: 'ACTIVE', label: 'Đang kinh doanh' },
+                                                    { value: 'DISCONTINUED', label: 'Ngừng kinh doanh' },
+                                                ]}
+                                                onChange={(value) =>
+                                                    changeStatus(product.id, value)
                                                 }
-                                                aria-label={`Trạng thái kinh doanh của ${product.name}`}
-                                            >
-                                                <option value="ACTIVE">
-                                                    Đang kinh doanh
-                                                </option>
-                                                <option value="DISCONTINUED">
-                                                    Ngừng kinh doanh
-                                                </option>
-                                            </select>
+                                            />
                                         </td>
                                         <td>
                                             <Link

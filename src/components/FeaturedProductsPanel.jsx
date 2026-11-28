@@ -5,6 +5,7 @@ import {
     saveAdminFeaturedSlides,
 } from '../services/featuredProductsApi'
 import LucideIcon from './LucideIcon'
+import MgmtPicker from './MgmtPicker'
 import { handleImageError, resolveMediaUrl } from '../utils/format'
 import './FeaturedProductsPanel.css'
 
@@ -408,25 +409,24 @@ export default function FeaturedProductsPanel() {
                                                     </label>
                                                     {isSwapping && (
                                                         <div className="featured-panel__swap-select">
-                                                            <select
-                                                                className="mgmt-select"
-                                                                style={{ width: '100%' }}
-                                                                defaultValue=""
-                                                                onChange={(e) => {
-                                                                    const pid = Number(e.target.value)
+                                                            <MgmtPicker
+                                                                ariaLabel="Chọn sản phẩm thay thế"
+                                                                containerStyle={{ width: '100%' }}
+                                                                fixedMenu
+                                                                searchable
+                                                                searchPlaceholder="Tìm tên sản phẩm hoặc mã SKU..."
+                                                                placeholder="-- Chọn sản phẩm thay thế --"
+                                                                value=""
+                                                                options={availableProducts.map((p) => ({
+                                                                    value: String(p.id),
+                                                                    label: `${p.name} (${p.sku || `#${p.id}`}) - ${p.category}`,
+                                                                }))}
+                                                                onChange={(val) => {
+                                                                    const pid = Number(val)
                                                                     const p = products.find((prod) => prod.id === pid)
                                                                     if (p) replaceSlideProduct(index, p)
                                                                 }}
-                                                            >
-                                                                <option value="" disabled>
-                                                                    -- Chọn sản phẩm thay thế --
-                                                                </option>
-                                                                {availableProducts.map((p) => (
-                                                                    <option key={p.id} value={p.id}>
-                                                                        {p.name} ({p.sku || `#${p.id}`}) - {p.category}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
+                                                            />
                                                         </div>
                                                     )}
                                                 </div>

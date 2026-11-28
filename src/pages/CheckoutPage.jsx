@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
 import ProductImage from '../components/ProductImage'
+import MgmtPicker from '../components/MgmtPicker'
 import { createOrderApi } from '../services/orderApi.js'
 import { acquireCheckoutKey, clearCheckoutKey } from '../services/requestKeys.js'
 import { getWheelVouchersApi } from '../services/wheelApi.js'
@@ -361,23 +362,28 @@ function CheckoutPage() {
                                         <label htmlFor="shipping-province">
                                             Tỉnh / Thành phố <span>*</span>
                                         </label>
-                                        <select
+                                        <MgmtPicker
                                             id="shipping-province"
-                                            className={`checkout-select${fieldErrors.province ? ' is-error' : ''}`}
+                                            ariaLabel="Tỉnh / Thành phố"
+                                            containerStyle={{ width: '100%' }}
+                                            triggerStyle={{
+                                                height: 42,
+                                                borderColor: fieldErrors.province ? '#dc2626' : '#e4e4e7',
+                                            }}
+                                            searchable
+                                            searchPlaceholder="Tìm tỉnh / thành phố..."
                                             value={shippingProvince}
-                                            onChange={(e) => {
-                                                setShippingProvince(e.target.value)
+                                            options={VIETNAM_PROVINCES.map((province) => ({
+                                                value: province,
+                                                label: province,
+                                            }))}
+                                            onChange={(val) => {
+                                                setShippingProvince(val)
                                                 if (fieldErrors.province) {
                                                     setFieldErrors((prev) => ({ ...prev, province: '' }))
                                                 }
                                             }}
-                                        >
-                                            {VIETNAM_PROVINCES.map((province) => (
-                                                <option key={province} value={province}>
-                                                    {province}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        />
                                         {fieldErrors.province && (
                                             <span className="checkout-field-error">{fieldErrors.province}</span>
                                         )}
@@ -430,24 +436,27 @@ function CheckoutPage() {
                                     <label htmlFor="checkout-voucher-select">
                                         Mã giảm giá của bạn
                                     </label>
-                                    <select
+                                    <MgmtPicker
                                         id="checkout-voucher-select"
-                                        className="checkout-select"
+                                        ariaLabel="Mã giảm giá của bạn"
+                                        containerStyle={{ width: '100%' }}
+                                        triggerStyle={{ height: 42, borderColor: '#e4e4e7' }}
                                         value={selectedVoucherCode}
-                                        onChange={(e) => setSelectedVoucherCode(e.target.value)}
-                                    >
-                                        <option value="">
-                                            {vouchers.length > 0
-                                                ? 'Không áp dụng mã giảm giá'
-                                                : 'Chưa có mã giảm giá khả dụng'}
-                                        </option>
-                                        {vouchers.map((v) => (
-                                            <option key={v.id} value={v.code}>
-                                                {v.code} — Giảm {v.discountPercent}% (HSD:{' '}
-                                                {new Date(v.expiresAt).toLocaleDateString('vi-VN')})
-                                            </option>
-                                        ))}
-                                    </select>
+                                        options={[
+                                            {
+                                                value: '',
+                                                label:
+                                                    vouchers.length > 0
+                                                        ? 'Không áp dụng mã giảm giá'
+                                                        : 'Chưa có mã giảm giá khả dụng',
+                                            },
+                                            ...vouchers.map((v) => ({
+                                                value: v.code,
+                                                label: `${v.code} — Giảm ${v.discountPercent}% (HSD: ${new Date(v.expiresAt).toLocaleDateString('vi-VN')})`,
+                                            })),
+                                        ]}
+                                        onChange={(val) => setSelectedVoucherCode(val)}
+                                    />
                                 </div>
 
                                 <div className="checkout-divider" />

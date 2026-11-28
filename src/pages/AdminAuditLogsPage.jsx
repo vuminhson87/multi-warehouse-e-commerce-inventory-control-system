@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import ProductPagination from '../components/ProductPagination'
+import MgmtPicker from '../components/MgmtPicker'
 import { useAuth } from '../context/AuthContext'
 import { formatDateTime } from '../constants/order'
 import { getAdminAuditLogsApi } from '../services/auditApi'
@@ -135,17 +136,18 @@ function AdminAuditLogsPage() {
                             onChange={(e) => setDraftSearch(e.target.value)}
                             aria-label="Tìm kiếm nhật ký thao tác"
                         />
-                        <select
-                            className="mgmt-select"
+                        <MgmtPicker
+                            ariaLabel="Lọc theo loại đối tượng"
+                            containerStyle={{ flex: 'none', minWidth: 185 }}
                             value={targetType}
-                            onChange={(e) => updateFilter(e.target.value, searchInput)}
-                            aria-label="Lọc theo loại đối tượng"
-                        >
-                            <option value="ALL">Tất cả đối tượng</option>
-                            <option value="ORDER">Đơn hàng</option>
-                            <option value="PRODUCT">Sản phẩm</option>
-                            <option value="USER">Nhân sự kho</option>
-                        </select>
+                            options={[
+                                { value: 'ALL', label: 'Tất cả đối tượng' },
+                                { value: 'ORDER', label: 'Đơn hàng' },
+                                { value: 'PRODUCT', label: 'Sản phẩm' },
+                                { value: 'USER', label: 'Nhân sự kho' },
+                            ]}
+                            onChange={(val) => updateFilter(val, searchInput)}
+                        />
                         <button type="submit" className="mgmt-btn mgmt-btn--primary">
                             Lọc
                         </button>

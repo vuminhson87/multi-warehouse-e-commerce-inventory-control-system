@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import ConfirmModal from '../components/ConfirmModal'
+import MgmtPicker from '../components/MgmtPicker'
 import { useAuth } from '../context/AuthContext'
 import {
     assignManagerWarehouseApi,
@@ -273,15 +274,19 @@ function WarehouseManagerAssignmentPage() {
                                                 )}
                                             </td>
                                             <td>
-                                                <select
-                                                    className="mgmt-select"
-                                                    aria-label={`Chọn kho phụ trách cho ${manager.username}`}
-                                                    value={selectedWarehouseId}
+                                                <MgmtPicker
+                                                    ariaLabel={`Chọn kho phụ trách cho ${manager.username}`}
+                                                    containerStyle={{ minWidth: 230 }}
+                                                    triggerStyle={{ height: 36, fontSize: 13 }}
+                                                    fixedMenu
                                                     disabled={disableControls}
-                                                    onChange={(event) => {
-                                                        const value = Number(
-                                                            event.target.value
-                                                        )
+                                                    value={String(selectedWarehouseId ?? '')}
+                                                    options={warehouses.map((warehouse) => ({
+                                                        value: String(warehouse.id),
+                                                        label: `${warehouse.name} (${warehouse.code})`,
+                                                    }))}
+                                                    onChange={(val) => {
+                                                        const value = Number(val)
                                                         setDraftWarehouses(
                                                             (previous) => ({
                                                                 ...previous,
@@ -290,17 +295,7 @@ function WarehouseManagerAssignmentPage() {
                                                         )
                                                         setFeedback(null)
                                                     }}
-                                                >
-                                                    {warehouses.map((warehouse) => (
-                                                        <option
-                                                            key={warehouse.id}
-                                                            value={warehouse.id}
-                                                        >
-                                                            {warehouse.name} (
-                                                            {warehouse.code})
-                                                        </option>
-                                                    ))}
-                                                </select>
+                                                />
                                             </td>
                                             <td>
                                                 <button

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import LucideIcon from '../components/LucideIcon'
+import MgmtPicker from '../components/MgmtPicker'
 import ProductPagination from '../components/ProductPagination'
 import { useAuth } from '../context/AuthContext'
 import { formatCurrency, formatDateTime, getOrderStatusLabel } from '../constants/order'
@@ -345,16 +346,17 @@ function AdminUsersPage() {
                         onChange={(e) => setDraftSearch(e.target.value)}
                         aria-label="Tìm tài khoản"
                     />
-                    <select
-                        className="mgmt-select"
+                    <MgmtPicker
+                        ariaLabel="Lọc trạng thái tài khoản"
+                        containerStyle={{ flex: 'none', minWidth: 180 }}
                         value={statusFilter}
-                        onChange={(e) => updateQuery({ status: e.target.value, search: searchInput })}
-                        aria-label="Lọc trạng thái tài khoản"
-                    >
-                        <option value="ALL">Mọi trạng thái</option>
-                        <option value="ACTIVE">Đang hoạt động</option>
-                        <option value="LOCKED">Đã khóa</option>
-                    </select>
+                        options={[
+                            { value: 'ALL', label: 'Mọi trạng thái' },
+                            { value: 'ACTIVE', label: 'Đang hoạt động' },
+                            { value: 'LOCKED', label: 'Đã khóa' },
+                        ]}
+                        onChange={(val) => updateQuery({ status: val, search: searchInput })}
+                    />
                     <button type="submit" className="mgmt-btn mgmt-btn--primary">
                         Lọc
                     </button>
@@ -714,22 +716,22 @@ function AdminUsersPage() {
                                 <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
                                     Kho phụ trách *
                                 </label>
-                                <select
-                                    className="mgmt-select"
-                                    style={{ width: '100%' }}
-                                    required
+                                <MgmtPicker
+                                    ariaLabel="Kho phụ trách"
+                                    containerStyle={{ width: '100%' }}
                                     value={createForm.warehouseId}
-                                    onChange={(e) =>
-                                        setCreateForm((prev) => ({ ...prev, warehouseId: e.target.value }))
+                                    placeholder="-- Chọn kho --"
+                                    options={[
+                                        { value: '', label: '-- Chọn kho --' },
+                                        ...warehouses.map((wh) => ({
+                                            value: String(wh.id),
+                                            label: wh.name,
+                                        })),
+                                    ]}
+                                    onChange={(val) =>
+                                        setCreateForm((prev) => ({ ...prev, warehouseId: val }))
                                     }
-                                >
-                                    <option value="">-- Chọn kho --</option>
-                                    {warehouses.map((wh) => (
-                                        <option key={wh.id} value={wh.id}>
-                                            {wh.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                             </div>
 
                             {modalError && (
@@ -821,21 +823,18 @@ function AdminUsersPage() {
                                     <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>
                                         Kho phụ trách
                                     </label>
-                                    <select
-                                        className="mgmt-select"
-                                        style={{ width: '100%' }}
-                                        required
+                                    <MgmtPicker
+                                        ariaLabel="Kho phụ trách"
+                                        containerStyle={{ width: '100%' }}
                                         value={editForm.warehouseId}
-                                        onChange={(e) =>
-                                            setEditForm((prev) => ({ ...prev, warehouseId: e.target.value }))
+                                        options={warehouses.map((wh) => ({
+                                            value: String(wh.id),
+                                            label: wh.name,
+                                        }))}
+                                        onChange={(val) =>
+                                            setEditForm((prev) => ({ ...prev, warehouseId: val }))
                                         }
-                                    >
-                                        {warehouses.map((wh) => (
-                                            <option key={wh.id} value={wh.id}>
-                                                {wh.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    />
                                 </div>
                             )}
 
