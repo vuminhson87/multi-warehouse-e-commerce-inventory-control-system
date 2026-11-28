@@ -8,6 +8,7 @@ import {
   updateStaffConversationStatusApi,
 } from '../services/chatApi.js'
 import { formatDateTime } from '../constants/order'
+import MgmtPicker from '../components/MgmtPicker'
 import './StaffChatInboxPage.css'
 
 const STATUS_LABELS = {
@@ -15,6 +16,20 @@ const STATUS_LABELS = {
   REPLIED: 'Đã phản hồi',
   CLOSED: 'Đã đóng',
 }
+
+const STATUS_OPTIONS = [
+  { value: 'ALL', label: 'Tất cả trạng thái' },
+  { value: 'OPEN', label: 'Chờ trả lời' },
+  { value: 'REPLIED', label: 'Đã phản hồi' },
+  { value: 'CLOSED', label: 'Đã đóng' },
+]
+
+const WAREHOUSE_OPTIONS = [
+  { value: 'ALL', label: 'Tất cả kho' },
+  { value: '1', label: 'Kho TP. HCM' },
+  { value: '2', label: 'Kho Hà Nội' },
+  { value: '3', label: 'Kho Đà Nẵng' },
+]
 
 const CANNED_REPLIES = [
   'Chào bạn, kho đã tiếp nhận câu hỏi và đang kiểm tra thông tin giúp bạn nhé!',
@@ -96,7 +111,7 @@ function StaffChatInboxPage() {
           setActiveConv(data?.conversation || null)
           setMessages(data?.messages || [])
         })
-        .catch(() => {})
+        .catch(() => { })
     }
 
     fetchDetail()
@@ -194,30 +209,24 @@ function StaffChatInboxPage() {
         <section className="sci-list-card">
           <div className="sci-list-filters">
             <div className="sci-filter-row">
-              <select
-                className="sci-select"
-                aria-label="Lọc trạng thái hội thoại"
+              <MgmtPicker
+                ariaLabel="Lọc trạng thái hội thoại"
+                containerStyle={{ minWidth: 0 }}
+                triggerStyle={{ height: 36, fontSize: 13 }}
+                options={STATUS_OPTIONS}
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <option value="ALL">Tất cả trạng thái</option>
-                <option value="OPEN">Chờ trả lời</option>
-                <option value="REPLIED">Đã phản hồi</option>
-                <option value="CLOSED">Đã đóng</option>
-              </select>
+                onChange={setStatusFilter}
+              />
 
               {isAdmin && (
-                <select
-                  className="sci-select"
-                  aria-label="Lọc theo kho"
+                <MgmtPicker
+                  ariaLabel="Lọc theo kho"
+                  containerStyle={{ minWidth: 0 }}
+                  triggerStyle={{ height: 36, fontSize: 13 }}
+                  options={WAREHOUSE_OPTIONS}
                   value={warehouseFilter}
-                  onChange={(e) => setWarehouseFilter(e.target.value)}
-                >
-                  <option value="ALL">Tất cả kho</option>
-                  <option value="1">Kho TP. HCM</option>
-                  <option value="2">Kho Hà Nội</option>
-                  <option value="3">Kho Đà Nẵng</option>
-                </select>
+                  onChange={setWarehouseFilter}
+                />
               )}
             </div>
           </div>

@@ -4,6 +4,7 @@ import { formatDateTime } from '../constants/order'
 import { useAuth } from '../context/AuthContext'
 import { loadInventoryMovements, loadWarehouses } from '../services/inventoryApi'
 import ProductPagination from '../components/ProductPagination'
+import MgmtPicker from '../components/MgmtPicker'
 import { getInventoryPageHref } from '../hooks/useInventoryPagination'
 
 const PAGE_SIZE = 20
@@ -141,22 +142,23 @@ function InventoryMovementsPage() {
                 </div>
                 <div className="mgmt-head__actions">
                     {isAdmin ? (
-                        <label className="mgmt-field" htmlFor="movements-warehouse-filter">
-                            Kho
-                            <select
+                        <div className="mgmt-field">
+                            <label htmlFor="movements-warehouse-filter">Kho</label>
+                            <MgmtPicker
                                 id="movements-warehouse-filter"
-                                className="mgmt-select"
+                                ariaLabel="Lọc theo kho"
+                                containerStyle={{ minWidth: 190 }}
                                 value={effectiveWarehouseId}
-                                onChange={(event) => updateFilter({ warehouseId: event.target.value })}
-                            >
-                                <option value="all">Tất cả kho</option>
-                                {warehouses.map((warehouse) => (
-                                    <option key={warehouse.id} value={warehouse.id}>
-                                        {warehouse.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                                options={[
+                                    { value: 'all', label: 'Tất cả kho' },
+                                    ...warehouses.map((warehouse) => ({
+                                        value: String(warehouse.id),
+                                        label: warehouse.name,
+                                    })),
+                                ]}
+                                onChange={(val) => updateFilter({ warehouseId: val })}
+                            />
+                        </div>
                     ) : (
                         <span className="mgmt-badge mgmt-badge--muted">
                             Kho được phân công: {assignedWarehouse?.name || `Kho #${currentUser?.assignedWarehouseId ?? '?'}`}
@@ -187,19 +189,19 @@ function InventoryMovementsPage() {
                         onChange={(event) => setKeyword(event.target.value)}
                         aria-label="Tìm sản phẩm trong lịch sử biến động"
                     />
-                    <select
-                        className="mgmt-select"
-                        aria-label="Lọc loại biến động"
+                    <MgmtPicker
+                        ariaLabel="Lọc loại biến động"
+                        containerStyle={{ flex: 'none', minWidth: 200 }}
                         value={typeFilter}
-                        onChange={(event) => updateFilter({ type: event.target.value })}
-                    >
-                        <option value="ALL">Mọi loại biến động</option>
-                        {Object.entries(MOVEMENT_LABELS).map(([key, info]) => (
-                            <option key={key} value={key}>
-                                {info.label}
-                            </option>
-                        ))}
-                    </select>
+                        options={[
+                            { value: 'ALL', label: 'Mọi loại biến động' },
+                            ...Object.entries(MOVEMENT_LABELS).map(([key, info]) => ({
+                                value: key,
+                                label: info.label,
+                            })),
+                        ]}
+                        onChange={(val) => updateFilter({ type: val })}
+                    />
                     <button type="submit" className="mgmt-btn mgmt-btn--primary">
                         Lọc
                     </button>

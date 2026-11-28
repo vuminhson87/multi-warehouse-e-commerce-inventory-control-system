@@ -7,6 +7,7 @@ import ProductThumb from '../components/ProductThumb'
 import ProductPagination from '../components/ProductPagination'
 import LucideIcon from '../components/LucideIcon'
 import { formatNumber } from '../utils/format'
+import MgmtPicker from '../components/MgmtPicker'
 import {
     buildProductFallback,
     getStockStatus,
@@ -251,22 +252,25 @@ function InventoryDashboardPage() {
                 </div>
 
                 <div className="mgmt-head__actions">
-                    <label className="mgmt-field" htmlFor="warehouse-filter">
-                        Kho
-                        <select
+                    <div className="mgmt-field">
+                        <label htmlFor="warehouse-filter">Kho</label>
+                        <MgmtPicker
                             id="warehouse-filter"
-                            className="mgmt-select"
+                            ariaLabel="Chọn kho"
+                            containerStyle={{ minWidth: 220 }}
                             value={selectedWarehouse}
-                            onChange={handleWarehouseChange}
-                        >
-                            <option value="all">Các kho được phép xem</option>
-                            {warehouses.map((warehouse) => (
-                                <option key={warehouse.id} value={warehouse.id}>
-                                    {warehouse.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                            options={[
+                                { value: 'all', label: 'Các kho được phép xem' },
+                                ...warehouses.map((warehouse) => ({
+                                    value: String(warehouse.id),
+                                    label: warehouse.name,
+                                })),
+                            ]}
+                            onChange={(val) =>
+                                handleWarehouseChange({ target: { value: val } })
+                            }
+                        />
+                    </div>
                 </div>
             </div>
 

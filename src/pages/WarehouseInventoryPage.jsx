@@ -11,6 +11,7 @@ import { useProducts } from '../context/ProductContext'
 import { buildProductCategoryOptions } from '../constants/productCategories'
 import { buildProductFallback, filterWarehouseInventory } from '../utils/stockThresholds'
 import LucideIcon from '../components/LucideIcon'
+import MgmtPicker from '../components/MgmtPicker'
 import ProductThumb from '../components/ProductThumb'
 import ProductPagination from '../components/ProductPagination'
 import {
@@ -308,29 +309,28 @@ function WarehouseInventoryPage() {
                         <LucideIcon name="file-text" size={16} />
                         Lịch sử biến động
                     </Link>
-                    <label className="mgmt-field" htmlFor="warehouse-select">
-                        Kho
-                        <select
+                    <div className="mgmt-field">
+                        <label htmlFor="warehouse-select">Kho</label>
+                        <MgmtPicker
                             id="warehouse-select"
-                            className="mgmt-select"
-                            value={selectedWarehouseId ?? ''}
+                            ariaLabel="Chọn kho"
+                            containerStyle={{ minWidth: 200 }}
                             disabled={pending || warehouses.length === 0}
-                            onChange={(event) => {
+                            value={selectedWarehouseId ?? ''}
+                            options={warehouses.map((warehouse) => ({
+                                value: String(warehouse.id),
+                                label: warehouse.name,
+                            }))}
+                            onChange={(val) => {
                                 const params = new URLSearchParams(searchParams)
-                                params.set('warehouseId', event.target.value)
+                                params.set('warehouseId', val)
                                 params.delete('page')
                                 setSearchParams(params)
                                 resetForm()
                                 setFeedback(null)
                             }}
-                        >
-                            {warehouses.map((warehouse) => (
-                                <option key={warehouse.id} value={warehouse.id}>
-                                    {warehouse.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                        />
+                    </div>
                 </div>
             </div>
 
@@ -382,25 +382,25 @@ function WarehouseInventoryPage() {
                                 }}
                                 aria-label="Tìm sản phẩm trong kho"
                             />
-                            <select
+                            <MgmtPicker
                                 id="warehouse-category-filter"
-                                className="mgmt-select"
-                                value={effectiveCategory}
+                                ariaLabel="Lọc theo danh mục"
+                                containerStyle={{ flex: 'none', minWidth: 180 }}
                                 disabled={pending}
-                                onChange={(event) => {
-                                    setSelectedCategory(event.target.value)
+                                value={effectiveCategory}
+                                options={[
+                                    { value: 'ALL', label: 'Tất cả danh mục' },
+                                    ...categoryOptions.map((category) => ({
+                                        value: category,
+                                        label: category,
+                                    })),
+                                ]}
+                                onChange={(val) => {
+                                    setSelectedCategory(val)
                                     resetForm()
                                     clearPageParam(false)
                                 }}
-                                aria-label="Lọc theo danh mục"
-                            >
-                                <option value="ALL">Tất cả danh mục</option>
-                                {categoryOptions.map((category) => (
-                                    <option key={category} value={category}>
-                                        {category}
-                                    </option>
-                                ))}
-                            </select>
+                            />
                             {hasActiveFilters && (
                                 <button
                                     type="button"

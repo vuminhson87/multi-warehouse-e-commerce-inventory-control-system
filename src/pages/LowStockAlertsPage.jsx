@@ -10,6 +10,7 @@ import {
 } from '../services/inventoryApi.js'
 import ProductThumb from '../components/ProductThumb'
 import ProductPagination from '../components/ProductPagination'
+import MgmtPicker from '../components/MgmtPicker'
 import {
     buildProductFallback,
     mergeInventoryProducts,
@@ -337,13 +338,23 @@ function LowStockAlertsPage() {
                 </div>
                 <div className="mgmt-head__actions">
                     {isAdmin ? (
-                        <label className="mgmt-field" htmlFor="alerts-warehouse-filter">
-                            Kho
-                            <select id="alerts-warehouse-filter" className="mgmt-select" value={selectedWarehouseId} onChange={handleAlertWarehouseChange}>
-                                <option value="all">Tất cả kho</option>
-                                {warehouses.map(warehouse => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
-                            </select>
-                        </label>
+                        <div className="mgmt-field">
+                            <label htmlFor="alerts-warehouse-filter">Kho</label>
+                            <MgmtPicker
+                                id="alerts-warehouse-filter"
+                                ariaLabel="Lọc theo kho"
+                                containerStyle={{ minWidth: 190 }}
+                                value={selectedWarehouseId}
+                                options={[
+                                    { value: 'all', label: 'Tất cả kho' },
+                                    ...warehouses.map(warehouse => ({
+                                        value: String(warehouse.id),
+                                        label: warehouse.name,
+                                    })),
+                                ]}
+                                onChange={val => handleAlertWarehouseChange({ target: { value: val } })}
+                            />
+                        </div>
                     ) : (
                         <span className="mgmt-badge mgmt-badge--muted">Kho được phân công: {assignedWarehouse?.name || 'Chưa xác định'}</span>
                     )}
@@ -393,23 +404,24 @@ function LowStockAlertsPage() {
                         }}
                         aria-label="Tìm sản phẩm trong cảnh báo"
                     />
-                    <select
-                        className="mgmt-select"
+                    <MgmtPicker
+                        ariaLabel="Lọc theo trạng thái"
+                        containerStyle={{ flex: 'none', minWidth: 180 }}
                         value={statusFilter}
-                        onChange={event => {
-                            setStatusFilter(event.target.value)
+                        options={[
+                            { value: 'ALL', label: 'Mọi trạng thái' },
+                            { value: 'LOW_STOCK', label: 'Sắp hết hàng' },
+                            { value: 'OUT_OF_STOCK', label: 'Đã hết hàng' },
+                        ]}
+                        onChange={val => {
+                            setStatusFilter(val)
                             if (searchParams.has('page')) {
                                 const params = new URLSearchParams(searchParams)
                                 params.delete('page')
                                 setSearchParams(params)
                             }
                         }}
-                        aria-label="Lọc theo trạng thái"
-                    >
-                        <option value="ALL">Mọi trạng thái</option>
-                        <option value="LOW_STOCK">Sắp hết hàng</option>
-                        <option value="OUT_OF_STOCK">Đã hết hàng</option>
-                    </select>
+                    />
                 </div>
                 {visibleAlerts.length === 0 ? (
                     <div className="mgmt-empty"><strong>Không có cảnh báo</strong>{alerts.length === 0 ? 'Hiện không có cảnh báo đang mở.' : 'Không có cảnh báo nào khớp bộ lọc.'}</div>
