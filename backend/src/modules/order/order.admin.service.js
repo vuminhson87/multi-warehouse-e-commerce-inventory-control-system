@@ -8,24 +8,24 @@ import {
     OrderStatus,
 } from './order.constants.js'
 import { parsePositiveIntId } from './order.validator.js'
+import {
+    createOrderTrackingEvent,
+    findOrderByIdOrThrow,
+    lockOrderById,
+    updateOrderById,
+} from './order.repository.js'
 
 export async function transitionAdminOrderToProcessing(rawOrderId, { warehouseId, actor } = {}) {
     const orderId = parsePositiveIntId(rawOrderId, 'orderId')
 
     return runInTransaction(async tx => {
-        const lockedOrders = await tx.$queryRaw`
-            SELECT id
-            FROM orders
-            WHERE id = ${orderId}
-            FOR UPDATE
-        `
+        const lockedOrders = await lockOrderById(tx, orderId)
 
         if (lockedOrders.length === 0) {
             throw new AppError(ErrorCodes.ORDER_NOT_FOUND, 'Không tìm thấy đơn hàng.')
         }
 
-        const order = await tx.order.findUniqueOrThrow({
-            where: { id: orderId },
+        const order = await findOrderByIdOrThrow(tx, orderId, {
             select: {
                 id: true,
                 status: true,
@@ -63,23 +63,22 @@ export async function transitionAdminOrderToProcessing(rawOrderId, { warehouseId
             )
         }
 
-        const updated = await tx.order.update({
-            where: { id: orderId },
-            data: {
+        const updated = await updateOrderById(
+            tx,
+            orderId,
+            {
                 status: OrderStatus.PROCESSING,
                 version: { increment: 1 },
             },
-            select: { id: true, status: true, version: true, updatedAt: true },
-        })
+            { id: true, status: true, version: true, updatedAt: true }
+        )
 
         if (tx.orderTrackingEvent?.create) {
-            await tx.orderTrackingEvent.create({
-                data: {
-                    orderId: updated.id,
-                    stage: DeliveryStage.PROCESSING_STARTED,
-                    note: DELIVERY_STAGE_DEFAULT_NOTES[DeliveryStage.PROCESSING_STARTED],
-                    actorUserId: actor?.id ?? null,
-                },
+            await createOrderTrackingEvent(tx, {
+                orderId: updated.id,
+                stage: DeliveryStage.PROCESSING_STARTED,
+                note: DELIVERY_STAGE_DEFAULT_NOTES[DeliveryStage.PROCESSING_STARTED],
+                actorUserId: actor?.id ?? null,
             })
         }
 

@@ -13,6 +13,13 @@ import {
 } from '../../shared/idempotency.repository.js'
 
 import { reserveForNewOrder } from '../inventory/inventory.repository.js'
+import {
+  createOrderWithItems,
+  findActiveProductsByIds,
+  findOrderForCustomer,
+  lockVoucherByCode,
+  markVoucherUsed,
+} from './order.repository.js'
 import { validateCheckoutBody } from './order.validator.js'
 
 function formatOrder(order) {
@@ -68,21 +75,15 @@ function formatOrder(order) {
 }
 
 async function getOrderDetail(client, orderId, customerId) {
-  const order = await client.order.findFirst({
-    where: {
-      id: orderId,
-      customerId,
+  const order = await findOrderForCustomer(client, orderId, customerId, {
+    items: {
+      orderBy: { productId: 'asc' },
     },
-    include: {
-      items: {
-        orderBy: { productId: 'asc' },
-      },
-      reservations: {
-        orderBy: { createdAt: 'desc' },
-      },
-      payments: {
-        orderBy: { createdAt: 'desc' },
-      },
+    reservations: {
+      orderBy: { createdAt: 'desc' },
+    },
+    payments: {
+      orderBy: { createdAt: 'desc' },
     },
   })
 
@@ -143,12 +144,7 @@ export async function createCheckoutOrder(customerId, body) {
       (item) => item.productId
     )
 
-    const products = await tx.product.findMany({
-      where: {
-        id: { in: productIds },
-        isActive: true,
-      },
-    })
+    const products = await findActiveProductsByIds(tx, productIds)
 
     if (products.length !== input.items.length) {
       throw new AppError(
@@ -183,19 +179,7 @@ export async function createCheckoutOrder(customerId, body) {
     let appliedVoucher = null
 
     if (input.voucherCode) {
-      const lockedVouchers = await tx.$queryRaw`
-        SELECT
-          id,
-          code,
-          user_id AS "userId",
-          discount_percent AS "discountPercent",
-          expires_at AS "expiresAt",
-          used_at AS "usedAt"
-        FROM vouchers
-        WHERE code = ${input.voucherCode}
-        FOR UPDATE
-      `
-      const voucher = lockedVouchers?.[0]
+      const voucher = await lockVoucherByCode(tx, input.voucherCode)
       if (!voucher || voucher.userId !== customerId) {
         throw new AppError(
           ErrorCodes.INVALID_ORDER_STATE,
@@ -233,47 +217,37 @@ export async function createCheckoutOrder(customerId, body) {
         businessConfig.reservationTtlMinutes * 60 * 1000
     )
 
-    // Repository Member 3 xử lý khóa tồn kho,
-    // lựa chọn kho và ghi reservation.
     const reservationResult = await reserveForNewOrder(tx, {
       items: input.items,
       expiresAt,
       actorUserId: customerId,
 
       createOrder: async (client, { warehouseId }) => {
-        return client.order.create({
-          data: {
-            customerId,
-            fulfillmentWarehouseId: warehouseId,
-            status: 'PendingPayment',
-            voucherCode: appliedVoucher ? appliedVoucher.code : null,
-            discountAmount,
-            totalAmount,
-            ...(input.shippingAddress
-              ? {
-                  shippingFullName: input.shippingAddress.fullName,
-                  shippingPhone: input.shippingAddress.phone,
-                  shippingProvince: input.shippingAddress.province,
-                  shippingAddressLine: input.shippingAddress.addressLine,
-                  shippingNote: input.shippingAddress.note,
-                }
-              : {}),
-            items: {
-              create: snapshotItems,
-            },
+        return createOrderWithItems(client, {
+          customerId,
+          fulfillmentWarehouseId: warehouseId,
+          status: 'PendingPayment',
+          voucherCode: appliedVoucher ? appliedVoucher.code : null,
+          discountAmount,
+          totalAmount,
+          ...(input.shippingAddress
+            ? {
+                shippingFullName: input.shippingAddress.fullName,
+                shippingPhone: input.shippingAddress.phone,
+                shippingProvince: input.shippingAddress.province,
+                shippingAddressLine: input.shippingAddress.addressLine,
+                shippingNote: input.shippingAddress.note,
+              }
+            : {}),
+          items: {
+            create: snapshotItems,
           },
         })
       },
     })
 
     if (appliedVoucher) {
-      await tx.voucher.update({
-        where: { id: appliedVoucher.id },
-        data: {
-          usedAt: new Date(),
-          usedOrderId: reservationResult.order.id,
-        },
-      })
+      await markVoucherUsed(tx, appliedVoucher.id, reservationResult.order.id)
     }
 
     const data = await getOrderDetail(

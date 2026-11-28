@@ -7,13 +7,9 @@ import {
     releaseReservations,
 } from '../inventory/inventory.repository.js'
 import { OrderStatus, PaymentAttemptStatus } from './order.constants.js'
+import { findOrderById, lockOrderSkipLocked } from './order.repository.js'
 
-/**
- * Thu hồi reservation hết hạn cho tối đa `limit` đơn trong 1 lượt quét.
- * Mỗi đơn chạy trong transaction ngắn riêng biệt, khóa `orders` trước bằng
- * FOR UPDATE SKIP LOCKED để cùng thứ tự khóa với payOrder / cancelCustomerOrder
- * và bỏ qua các đơn đang có giao dịch thanh toán PENDING.
- */
+// Quét và thu hồi reservation hết hạn bằng FOR UPDATE SKIP LOCKED (bỏ qua đơn đang có thanh toán PENDING).
 export async function releaseExpiredReservationsOnce({
     now = new Date(),
     limit = 50,
@@ -31,19 +27,13 @@ export async function releaseExpiredReservationsOnce({
     for (const orderId of orderIds) {
         try {
             const outcome = await runInTransaction(async (tx) => {
-                const lockedOrders = await tx.$queryRaw`
-                    SELECT id
-                    FROM orders
-                    WHERE id = ${orderId}
-                    FOR UPDATE SKIP LOCKED
-                `
+                const lockedOrders = await lockOrderSkipLocked(tx, orderId)
 
                 if (lockedOrders.length === 0) {
                     return { status: 'SKIPPED_LOCKED' }
                 }
 
-                const order = await tx.order.findUnique({
-                    where: { id: orderId },
+                const order = await findOrderById(tx, orderId, {
                     select: {
                         id: true,
                         status: true,
@@ -95,10 +85,7 @@ export async function releaseExpiredReservationsOnce({
     return summary
 }
 
-/**
- * Khởi chạy job định kỳ thu hồi hàng giữ chỗ hết hạn bằng setTimeout nối tiếp
- * (chỉ đặt lịch lượt tiếp theo sau khi lượt hiện tại kết thúc để tránh chồng lượt).
- */
+// Job định kỳ nối tiếp (setTimeout sau khi lượt trước xong để tránh chồng lượt).
 export function startReservationExpiryJob({
     intervalMs = businessConfig.expiryJobIntervalSeconds * 1000,
     runOnce = releaseExpiredReservationsOnce,

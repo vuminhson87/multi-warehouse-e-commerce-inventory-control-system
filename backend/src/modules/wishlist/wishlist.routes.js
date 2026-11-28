@@ -1,12 +1,10 @@
 import { Router } from 'express'
-import prisma from '../../db/prisma.js'
 import { requireAuth } from '../../middlewares/requireAuth.js'
-import { parsePositiveIntId } from '../order/order.validator.js'
 import {
-    addWishlistItem,
-    listWishlistProductIds,
-    removeWishlistItem,
-} from './wishlist.repository.js'
+    addToWishlist,
+    getWishlist,
+    removeFromWishlist,
+} from './wishlist.controller.js'
 
 const router = Router()
 
@@ -16,48 +14,8 @@ router.use((req, res, next) => {
     next()
 })
 
-router.get('/', async (req, res, next) => {
-    try {
-        const productIds = await listWishlistProductIds(prisma, req.user.id)
-        return res.status(200).json({
-            success: true,
-            data: { productIds },
-        })
-    } catch (error) {
-        next(error)
-    }
-})
-
-router.post('/:productId', async (req, res, next) => {
-    try {
-        const productId = parsePositiveIntId(req.params.productId, 'productId')
-        const productIds = await addWishlistItem(prisma, {
-            userId: req.user.id,
-            productId,
-        })
-        return res.status(200).json({
-            success: true,
-            data: { productIds },
-        })
-    } catch (error) {
-        next(error)
-    }
-})
-
-router.delete('/:productId', async (req, res, next) => {
-    try {
-        const productId = parsePositiveIntId(req.params.productId, 'productId')
-        const productIds = await removeWishlistItem(prisma, {
-            userId: req.user.id,
-            productId,
-        })
-        return res.status(200).json({
-            success: true,
-            data: { productIds },
-        })
-    } catch (error) {
-        next(error)
-    }
-})
+router.get('/', getWishlist)
+router.post('/:productId', addToWishlist)
+router.delete('/:productId', removeFromWishlist)
 
 export default router

@@ -6,11 +6,12 @@ import {
     OrderStatus,
 } from './order.constants.js'
 import { parsePositiveIntId, validateAdminTrackingBody } from './order.validator.js'
+import {
+    createOrderTrackingEvent,
+    findOrderByIdOrThrow,
+    lockOrderById,
+} from './order.repository.js'
 
-/**
- * Thêm mốc tiến độ giao/nhận hàng chi tiết cho đơn đang Processing
- * và ghi nhật ký thao tác quản trị trong cùng transaction.
- */
 export async function addAdminOrderTrackingEvent(
     rawOrderId,
     body,
@@ -20,19 +21,13 @@ export async function addAdminOrderTrackingEvent(
     const input = validateAdminTrackingBody(body)
 
     return runInTransaction(async (tx) => {
-        const lockedOrders = await tx.$queryRaw`
-            SELECT id
-            FROM orders
-            WHERE id = ${orderId}
-            FOR UPDATE
-        `
+        const lockedOrders = await lockOrderById(tx, orderId)
 
         if (lockedOrders.length === 0) {
             throw new AppError(ErrorCodes.ORDER_NOT_FOUND, 'Không tìm thấy đơn hàng.')
         }
 
-        const order = await tx.order.findUniqueOrThrow({
-            where: { id: orderId },
+        const order = await findOrderByIdOrThrow(tx, orderId, {
             select: {
                 id: true,
                 status: true,
@@ -70,15 +65,13 @@ export async function addAdminOrderTrackingEvent(
             )
         }
 
-        const created = await tx.orderTrackingEvent.create({
-            data: {
-                orderId: order.id,
-                stage: input.stage,
-                note: input.note,
-                location: input.location,
-                trackingCode: input.trackingCode,
-                actorUserId: actor?.id ?? null,
-            },
+        const created = await createOrderTrackingEvent(tx, {
+            orderId: order.id,
+            stage: input.stage,
+            note: input.note,
+            location: input.location,
+            trackingCode: input.trackingCode,
+            actorUserId: actor?.id ?? null,
         })
 
         await writeAdminAuditLog(tx, {

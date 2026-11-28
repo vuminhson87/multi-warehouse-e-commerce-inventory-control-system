@@ -24,6 +24,17 @@ import {
   validatePaymentBody,
 } from '../order/order.validator.js'
 import { executeMockPayment } from './mockGateway.js'
+import {
+  findOrderByIdOrThrow,
+  lockOrderForCustomer,
+  updateOrderById,
+} from '../order/order.repository.js'
+import {
+  completePaymentAttempt,
+  countActiveOrderReservations,
+  createPendingPaymentAttempt,
+  findPaymentAttemptByIdOrThrow,
+} from './payment.repository.js'
 
 function paymentResponse(orderId, attempt, orderStatus) {
   return {
@@ -38,12 +49,7 @@ function paymentResponse(orderId, attempt, orderStatus) {
 }
 
 async function lockOrder(tx, orderId, customerId) {
-  const rows = await tx.$queryRaw`
-    SELECT id FROM orders
-    WHERE id = ${orderId}
-      AND customer_id = ${customerId}
-    FOR UPDATE
-  `
+  const rows = await lockOrderForCustomer(tx, orderId, customerId)
 
   if (!rows.length) {
     throw new AppError(
@@ -52,8 +58,7 @@ async function lockOrder(tx, orderId, customerId) {
     )
   }
 
-  return tx.order.findUniqueOrThrow({
-    where: { id: orderId },
+  return findOrderByIdOrThrow(tx, orderId, {
     include: {
       items: true,
       reservations: true,
@@ -131,9 +136,7 @@ export async function payOrder(customerId, rawOrderId, body) {
       collectAffected(released?.affected)
     }
 
-    const remaining = await tx.stockReservation.count({
-      where: { orderId, status: 'ACTIVE' },
-    })
+    const remaining = await countActiveOrderReservations(tx, orderId)
 
     if (remaining === 0) {
       const reserved = await reserveForExistingOrder(tx, {
@@ -151,12 +154,9 @@ export async function payOrder(customerId, rawOrderId, body) {
       collectAffected(reserved?.affected)
     }
 
-    const attempt = await tx.paymentAttempt.create({
-      data: {
-        orderId,
-        status: PaymentAttemptStatus.PENDING,
-        amount: order.totalAmount,
-      },
+    const attempt = await createPendingPaymentAttempt(tx, {
+      orderId,
+      amount: order.totalAmount,
     })
 
     return {
@@ -206,9 +206,7 @@ export async function payOrder(customerId, rawOrderId, body) {
   const settlement = await runInTransaction(async (tx) => {
     const order = await lockOrder(tx, orderId, customerId)
 
-    const attempt = await tx.paymentAttempt.findUniqueOrThrow({
-      where: { id: preparation.attemptId },
-    })
+    const attempt = await findPaymentAttemptByIdOrThrow(tx, preparation.attemptId)
 
     if (attempt.status !== PaymentAttemptStatus.PENDING) {
       throw new AppError(
@@ -252,13 +250,10 @@ export async function payOrder(customerId, rawOrderId, body) {
 
       affected = consumed.affected ?? null
 
-      await tx.order.update({
-        where: { id: orderId },
-        data: {
-          status: OrderStatus.PAID,
-          paidAt: new Date(),
-          version: { increment: 1 },
-        },
+      await updateOrderById(tx, orderId, {
+        status: OrderStatus.PAID,
+        paidAt: new Date(),
+        version: { increment: 1 },
       })
 
       paymentStatus = PaymentAttemptStatus.SUCCEEDED
@@ -281,14 +276,10 @@ export async function payOrder(customerId, rawOrderId, body) {
       throw new Error('Gateway trả kết quả không hợp lệ.')
     }
 
-    const updatedAttempt = await tx.paymentAttempt.update({
-      where: { id: attempt.id },
-      data: {
-        status: paymentStatus,
-        gatewayRef: gateway.gatewayRef,
-        failureReason,
-        completedAt: new Date(),
-      },
+    const updatedAttempt = await completePaymentAttempt(tx, attempt.id, {
+      status: paymentStatus,
+      gatewayRef: gateway.gatewayRef,
+      failureReason,
     })
 
     const nextStatus = paymentStatus === PaymentAttemptStatus.SUCCEEDED

@@ -26,6 +26,12 @@ import {
   parsePositiveIntId,
   validateCancelBody,
 } from './order.validator.js'
+import {
+  findOrderByIdOrThrow,
+  lockOrderForCustomer,
+  restoreVoucherForCancelledOrder,
+  updateOrderById,
+} from './order.repository.js'
 
 export async function cancelCustomerOrder(
   customerId,
@@ -38,13 +44,7 @@ export async function cancelCustomerOrder(
   const cancelResult = await runInTransaction(async (tx) => {
 
     // Khóa đơn hàng trước khi thay đổi trạng thái.
-    const rows = await tx.$queryRaw`
-      SELECT id
-      FROM orders
-      WHERE id = ${orderId}
-        AND customer_id = ${customerId}
-      FOR UPDATE
-    `
+    const rows = await lockOrderForCustomer(tx, orderId, customerId)
 
     if (rows.length === 0) {
       throw new AppError(
@@ -53,8 +53,7 @@ export async function cancelCustomerOrder(
       )
     }
 
-    const order = await tx.order.findUniqueOrThrow({
-      where: { id: orderId },
+    const order = await findOrderByIdOrThrow(tx, orderId, {
       include: {
         items: true,
         payments: true,
@@ -137,28 +136,14 @@ export async function cancelCustomerOrder(
       inventoryAction = InventoryAction.RESTORED
     }
 
-    const updated = await tx.order.update({
-      where: { id: orderId },
-      data: {
-        status: OrderStatus.CANCELLED,
-        cancelledAt: new Date(),
-        version: { increment: 1 },
-      },
+    const updated = await updateOrderById(tx, orderId, {
+      status: OrderStatus.CANCELLED,
+      cancelledAt: new Date(),
+      version: { increment: 1 },
     })
 
-    if (order.voucherCode && typeof tx.voucher?.findUnique === 'function') {
-      const linkedVoucher = await tx.voucher.findUnique({
-        where: { usedOrderId: orderId },
-      })
-      if (linkedVoucher && new Date(linkedVoucher.expiresAt).getTime() > Date.now()) {
-        await tx.voucher.update({
-          where: { id: linkedVoucher.id },
-          data: {
-            usedAt: null,
-            usedOrderId: null,
-          },
-        })
-      }
+    if (order.voucherCode) {
+      await restoreVoucherForCancelledOrder(tx, orderId)
     }
 
     const responseBody = {
