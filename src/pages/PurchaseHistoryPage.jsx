@@ -1,36 +1,66 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useProducts } from '../context/ProductContext'
+import { useCart } from '../context/CartContext'
 import { useCustomerOrders } from '../hooks/useCustomerOrders.js'
 import { cancelOrderApi } from '../services/orderApi.js'
 import { acquireActionKey, clearActionKey } from '../services/requestKeys.js'
 import ProductPagination from '../components/ProductPagination'
+import ProductThumb from '../components/ProductThumb'
+import LucideIcon from '../components/LucideIcon'
 import {
     OrderStatus,
     getOrderStatusLabel,
     formatCurrency,
-    formatDateTime,
 } from '../constants/order'
+import './PurchaseHistoryPage.css'
+
+const STATUS_TABS = [
+    { value: 'ALL', label: 'Tất cả' },
+    { value: OrderStatus.PENDING_PAYMENT, label: 'Chờ thanh toán' },
+    { value: OrderStatus.PAID, label: 'Chờ xác nhận' },
+    { value: OrderStatus.PROCESSING, label: 'Đang giao' },
+    { value: OrderStatus.COMPLETED, label: 'Hoàn thành' },
+    { value: OrderStatus.CANCELLED, label: 'Đã hủy' },
+]
+
+function formatOrderDate(isoString) {
+    if (!isoString) return '—'
+    const d = new Date(isoString)
+    if (Number.isNaN(d.getTime())) return '—'
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`
+}
 
 function PurchaseHistoryPage() {
     const { currentUser, token, authLoading } = useAuth()
+    const { products } = useProducts()
+    const { addToCart } = useCart()
     const location = useLocation()
     const navigate = useNavigate()
     const returnOrderId = location.state?.returnToOrderResult || null
+
     const [statusFilter, setStatusFilter] = useState('ALL')
+    const [searchInput, setSearchInput] = useState('')
+    const [debouncedSearch, setDebouncedSearch] = useState('')
     const [page, setPage] = useState(1)
     const [feedback, setFeedback] = useState(null)
     const [busyOrderId, setBusyOrderId] = useState(null)
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchInput.trim())
+            setPage(1)
+        }, 300)
+        return () => clearTimeout(timer)
+    }, [searchInput])
+
     const { orders: myOrders, pagination, loading, error, reload } =
-        useCustomerOrders(token, statusFilter, page)
-    const filteredOrders = myOrders // backend đã lọc status
+        useCustomerOrders(token, statusFilter, page, debouncedSearch)
 
     if (authLoading) {
-        return (
-            <div style={{ maxWidth: '900px', margin: '40px auto', padding: '20px' }}>
-                Đang kiểm tra phiên...
-            </div>
-        )
+        return <div className="orders-page">Đang kiểm tra phiên...</div>
     }
 
     if (!currentUser) {
@@ -39,16 +69,21 @@ function PurchaseHistoryPage() {
 
     if (currentUser.role !== 'CUSTOMER') {
         return (
-            <>
-                <div style={{ maxWidth: '900px', margin: '40px auto', padding: '20px' }}>
-                    <h1>Không có quyền truy cập</h1>
-                    <p>Chức năng lịch sử mua hàng chỉ dành cho khách hàng.</p>
-                </div>
-            </>
+            <div className="orders-page">
+                <h1 className="orders-page__title">Không có quyền truy cập</h1>
+                <p className="orders-page__subtitle">
+                    Chức năng lịch sử mua hàng chỉ dành cho khách hàng.
+                </p>
+            </div>
         )
     }
 
-    // Xử lý hủy đơn hàng ngay tại danh sách lịch sử (UC11: SR-CAN-01..04)
+    const handleTabChange = (nextStatus) => {
+        setStatusFilter(nextStatus)
+        setPage(1)
+        setFeedback(null)
+    }
+
     const handleCancelOrder = async (order) => {
         if (busyOrderId || !order.canCancel) return
         if (!window.confirm(`Bạn chắc chắn muốn hủy đơn #${order.id}?`)) return
@@ -71,9 +106,10 @@ function PurchaseHistoryPage() {
         } catch (err) {
             setFeedback({
                 ok: false,
-                message: err.status === 503
-                    ? 'Chưa xác định được kết quả hủy. Hãy tải lại lịch sử để kiểm tra, không gửi lệnh hủy mới ngay.'
-                    : err.message,
+                message:
+                    err.status === 503
+                        ? 'Chưa xác định được kết quả hủy. Hãy tải lại lịch sử để kiểm tra, không gửi lệnh hủy mới ngay.'
+                        : err.message,
             })
             reload()
         } finally {
@@ -81,435 +117,334 @@ function PurchaseHistoryPage() {
         }
     }
 
+    // Thêm các sản phẩm còn kinh doanh & còn tồn vào giỏ hàng để khách kiểm tra trước khi đặt lại.
+    const handleBuyAgain = (order) => {
+        let addedCount = 0
+        const skipped = []
+
+        for (const item of order.items) {
+            const product = products.find((p) => Number(p.id) === Number(item.productId))
+            if (!product || (product.status ?? 'ACTIVE') !== 'ACTIVE') {
+                skipped.push(`${item.productNameSnapshot} (ngừng kinh doanh)`)
+                continue
+            }
+
+            const available = Number(product.maxAvailable ?? 0)
+            if (available <= 0) {
+                skipped.push(`${item.productNameSnapshot} (hết hàng)`)
+                continue
+            }
+
+            const qtyToAdd = Math.min(item.quantity, available)
+            const ok = addToCart(product, qtyToAdd, { silent: true })
+            if (ok) {
+                addedCount += 1
+            } else {
+                skipped.push(`${item.productNameSnapshot} (vượt giới hạn giỏ hàng)`)
+            }
+        }
+
+        if (addedCount === 0) {
+            setFeedback({
+                ok: false,
+                message: `Không thể mua lại đơn #${order.id}: ${skipped.join(', ') || 'sản phẩm không khả dụng'}.`,
+            })
+            return
+        }
+
+        if (skipped.length > 0) {
+            setFeedback({
+                ok: true,
+                message: `Đã thêm ${addedCount} sản phẩm vào giỏ. Bỏ qua: ${skipped.join(', ')}.`,
+            })
+        }
+
+        navigate('/cart')
+    }
+
     return (
-        <>
-            <div style={{ maxWidth: '1120px', margin: '30px auto', padding: '0 24px' }}>
-                {returnOrderId && (
-                    <div className="order-return-bar">
-                        <span>
-                            Bạn vừa rời khỏi màn hình thanh toán <strong>Đơn hàng #{returnOrderId}</strong>.
-                        </span>
-                        <Link
-                            to={`/order-result/${returnOrderId}`}
-                            className="order-return-link"
-                        >
-                            ← Quay lại thanh toán đơn #{returnOrderId}
-                        </Link>
-                    </div>
-                )}
-
-                <div
-                    style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                        marginBottom: '20px',
-                    }}
-                >
-                    <div>
-                        <h1 style={{ margin: '0 0 6px 0' }}>Lịch sử mua hàng</h1>
-                        <p style={{ margin: 0, color: '#64748b' }}>
-                            Danh sách các đơn hàng của tài khoản{' '}
-                            <strong>{currentUser.username}</strong> ({pagination.total}{' '}
-                            đơn)
-                        </p>
-                    </div>
-
-                    {/* Bộ lọc theo trạng thái đơn hàng */}
-                    <div>
-                        <label
-                            htmlFor="order-status-filter"
-                            style={{ marginRight: '8px', fontWeight: '500' }}
-                        >
-                            Trạng thái:
-                        </label>
-                        <select
-                            id="order-status-filter"
-                            value={statusFilter}
-                            onChange={(e) => {
-                                setStatusFilter(e.target.value)
-                                setPage(1)
-                            }}
-                            style={{
-                                padding: '8px 12px',
-                                borderRadius: '6px',
-                                border: '1px solid #cbd5e1',
-                            }}
-                        >
-                            <option value="ALL">Tất cả trạng thái</option>
-                            <option value={OrderStatus.PENDING_PAYMENT}>
-                                Chờ thanh toán
-                            </option>
-                            <option value={OrderStatus.PAID}>
-                                Đã thanh toán
-                            </option>
-                            <option value={OrderStatus.PROCESSING}>
-                                Đang xử lý
-                            </option>
-                            <option value={OrderStatus.COMPLETED}>
-                                Hoàn tất
-                            </option>
-                            <option value={OrderStatus.CANCELLED}>
-                                Đã hủy
-                            </option>
-                        </select>
-                    </div>
+        <div className="orders-page">
+            {returnOrderId && (
+                <div className="order-return-bar">
+                    <span>
+                        Bạn vừa rời khỏi màn hình thanh toán{' '}
+                        <strong>Đơn hàng #{returnOrderId}</strong>.
+                    </span>
+                    <Link
+                        to={`/order-result/${returnOrderId}`}
+                        className="order-return-link"
+                    >
+                        ← Quay lại thanh toán đơn #{returnOrderId}
+                    </Link>
                 </div>
+            )}
 
-                {feedback && (
-                    <div
-                        role="alert"
-                        style={{
-                            background: feedback.ok ? '#f0fdf4' : '#fef2f2',
-                            border: `1px solid ${
-                                feedback.ok ? '#86efac' : '#fca5a5'
-                            }`,
-                            color: feedback.ok ? '#166534' : '#991b1b',
-                            padding: '12px 16px',
-                            borderRadius: '6px',
-                            marginBottom: '20px',
-                            fontWeight: '500',
-                        }}
+            <header className="orders-page__header">
+                <h1 className="orders-page__title">Lịch sử mua hàng</h1>
+                <p className="orders-page__subtitle">
+                    Danh sách các đơn hàng của tài khoản{' '}
+                    <strong>{currentUser.username}</strong> ({pagination.total} đơn)
+                </p>
+            </header>
+
+            <nav className="orders-tabs" role="tablist" aria-label="Lọc trạng thái đơn hàng">
+                {STATUS_TABS.map((tab) => {
+                    const active = statusFilter === tab.value
+                    return (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            data-status-tab={tab.value}
+                            className={`orders-tab${active ? ' orders-tab--active' : ''}`}
+                            onClick={() => handleTabChange(tab.value)}
+                        >
+                            {tab.label}
+                        </button>
+                    )
+                })}
+            </nav>
+
+            <div className="orders-search">
+                <span className="orders-search__icon">
+                    <LucideIcon name="search" size={17} />
+                </span>
+                <input
+                    type="search"
+                    className="orders-search__input"
+                    placeholder="Tìm kiếm theo mã đơn hàng hoặc tên sản phẩm..."
+                    aria-label="Tìm kiếm theo mã đơn hàng hoặc tên sản phẩm"
+                    value={searchInput}
+                    maxLength={100}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                />
+                {searchInput && (
+                    <button
+                        type="button"
+                        className="orders-search__clear"
+                        aria-label="Xóa từ khóa tìm kiếm"
+                        onClick={() => setSearchInput('')}
                     >
-                        {feedback.message}
-                    </div>
+                        <LucideIcon name="x" size={16} />
+                    </button>
                 )}
+            </div>
 
-                {loading ? (
-                    <div
-                        style={{
-                            background: '#ffffff',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '8px',
-                            padding: '32px',
-                            textAlign: 'center',
-                        }}
+            {feedback && (
+                <div
+                    role="alert"
+                    className={`orders-feedback ${
+                        feedback.ok ? 'orders-feedback--ok' : 'orders-feedback--err'
+                    }`}
+                >
+                    {feedback.message}
+                </div>
+            )}
+
+            {loading ? (
+                <div className="orders-state-box">
+                    <p style={{ margin: 0 }}>Đang tải danh sách đơn hàng...</p>
+                </div>
+            ) : error ? (
+                <div role="alert" className="orders-state-box orders-state-box--error">
+                    <p style={{ margin: '0 0 12px', fontWeight: 500 }}>
+                        {error.message || 'Không thể tải danh sách đơn hàng.'}
+                    </p>
+                    <button
+                        type="button"
+                        className="order-btn order-btn--dark"
+                        onClick={reload}
                     >
-                        <p style={{ color: '#475569', margin: 0 }}>
-                            Đang tải danh sách đơn hàng...
-                        </p>
-                    </div>
-                ) : error ? (
-                    <div
-                        role="alert"
-                        style={{
-                            background: '#fef2f2',
-                            border: '1px solid #fca5a5',
-                            borderRadius: '8px',
-                            padding: '24px',
-                            color: '#991b1b',
-                        }}
-                    >
-                        <p style={{ margin: '0 0 12px 0', fontWeight: '500' }}>
-                            {error.message || 'Không thể tải danh sách đơn hàng.'}
-                        </p>
+                        Thử lại
+                    </button>
+                </div>
+            ) : myOrders.length === 0 ? (
+                <div className="orders-state-box">
+                    <p style={{ margin: '0 0 16px' }}>
+                        {debouncedSearch
+                            ? `Không tìm thấy đơn hàng nào khớp với "${debouncedSearch}".`
+                            : statusFilter === 'ALL'
+                              ? 'Bạn chưa có đơn hàng nào.'
+                              : 'Không có đơn hàng nào trong mục này.'}
+                    </p>
+                    {debouncedSearch ? (
                         <button
                             type="button"
-                            onClick={reload}
-                            style={{
-                                background: '#2563eb',
-                                color: '#ffffff',
-                                border: 'none',
-                                padding: '8px 16px',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                fontWeight: '500',
-                            }}
+                            className="order-btn order-btn--outline"
+                            onClick={() => setSearchInput('')}
                         >
-                            Thử lại
+                            Xóa bộ lọc tìm kiếm
                         </button>
-                    </div>
-                ) : filteredOrders.length === 0 ? (
-                    <div
-                        style={{
-                            background: '#ffffff',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '8px',
-                            padding: '32px',
-                            textAlign: 'center',
-                        }}
-                    >
-                        <p style={{ color: '#475569', marginBottom: '16px' }}>
-                            {statusFilter === 'ALL'
-                                ? 'Bạn chưa có đơn hàng nào.'
-                                : 'Không có đơn hàng nào khớp với bộ lọc trạng thái.'}
-                        </p>
-                        <Link
-                            to="/products"
-                            style={{
-                                background: '#2563eb',
-                                color: '#ffffff',
-                                padding: '10px 18px',
-                                borderRadius: '6px',
-                                textDecoration: 'none',
-                                fontWeight: '500',
-                            }}
-                        >
+                    ) : (
+                        <Link to="/products" className="order-btn order-btn--dark">
                             Khám phá sản phẩm
                         </Link>
-                    </div>
-                ) : (
-                    <div
-                        style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '16px',
-                        }}
-                    >
-                        {filteredOrders.map((order) => {
-                            const isPaid = order.status === OrderStatus.PAID
-                            const isCancelled =
-                                order.status === OrderStatus.CANCELLED
-                            const isPending =
-                                order.status === OrderStatus.PENDING_PAYMENT
-                            const canCancel = order.canCancel && !busyOrderId
+                    )}
+                </div>
+            ) : (
+                <div className="orders-list">
+                    {myOrders.map((order) => {
+                        const isPending = order.status === OrderStatus.PENDING_PAYMENT
+                        const canBuyAgain =
+                            order.status === OrderStatus.COMPLETED ||
+                            order.status === OrderStatus.CANCELLED
 
-                            return (
-                                <div
-                                    key={order.id}
-                                    style={{
-                                        background: '#ffffff',
-                                        border: '1px solid #e2e8f0',
-                                        borderRadius: '8px',
-                                        padding: '20px',
-                                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-                                    }}
-                                >
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            flexWrap: 'wrap',
-                                            gap: '10px',
-                                            borderBottom: '1px solid #f1f5f9',
-                                            paddingBottom: '12px',
-                                            marginBottom: '12px',
-                                        }}
-                                    >
-                                        <div>
-                                            <strong style={{ fontSize: '1.1rem' }}>
-                                                Mã đơn: {order.id}
-                                            </strong>
-                                            <span
-                                                style={{
-                                                    color: '#64748b',
-                                                    marginLeft: '12px',
-                                                    fontSize: '0.9rem',
-                                                }}
-                                            >
-                                                Ngày đặt:{' '}
-                                                {formatDateTime(order.createdAt)}
-                                            </span>
-                                        </div>
-
-                                        <div>
-                                            <span
-                                                style={{
-                                                    background: isPaid
-                                                        ? '#dcfce7'
-                                                        : isCancelled
-                                                          ? '#fee2e2'
-                                                          : '#fef3c7',
-                                                    color: isPaid
-                                                        ? '#166534'
-                                                        : isCancelled
-                                                          ? '#991b1b'
-                                                          : '#92400e',
-                                                    padding: '4px 12px',
-                                                    borderRadius: '999px',
-                                                    fontWeight: 'bold',
-                                                    fontSize: '0.88rem',
-                                                }}
-                                            >
-                                                {getOrderStatusLabel(order.status)}
-                                            </span>
-                                        </div>
+                        return (
+                            <article key={order.id} className="order-card">
+                                <div className="order-card__head">
+                                    <div className="order-card__meta">
+                                        <span className="order-card__warehouse">
+                                            <LucideIcon name="warehouse" size={17} />
+                                            {order.fulfillmentWarehouseName}
+                                        </span>
+                                        <span className="order-card__divider" aria-hidden="true">|</span>
+                                        <span className="order-card__code">
+                                            Mã đơn: #{order.id}
+                                        </span>
+                                        <span className="order-card__divider" aria-hidden="true">|</span>
+                                        <span className="order-card__date">
+                                            {formatOrderDate(order.createdAt)}
+                                        </span>
                                     </div>
 
-                                    <p
-                                        style={{
-                                            margin: '0 0 10px 0',
-                                            color: '#334155',
-                                            fontSize: '0.95rem',
-                                        }}
+                                    <span
+                                        className={`order-status-badge order-status-badge--${order.status}`}
                                     >
-                                        <strong>Kho phụ trách:</strong>{' '}
-                                        {order.fulfillmentWarehouseName}
-                                        {isPending && (
-                                            <span
-                                                style={{
-                                                    marginLeft: '10px',
-                                                    color: order.reservationActive
-                                                        ? '#15803d'
-                                                        : '#b45309',
-                                                    fontSize: '0.88rem',
-                                                }}
-                                            >
-                                                (
-                                                {order.reservationActive
-                                                    ? 'Đang giữ hàng tại kho'
-                                                    : 'Hàng giữ đã giải phóng — có thể thử lại thanh toán'}
-                                                )
-                                            </span>
-                                        )}
-                                    </p>
+                                        {getOrderStatusLabel(order.status)}
+                                    </span>
+                                </div>
 
-                                    {/* Danh sách sản phẩm snapshot */}
+                                {isPending && (
                                     <div
-                                        style={{
-                                            background: '#f8fafc',
-                                            padding: '10px 14px',
-                                            borderRadius: '6px',
-                                            marginBottom: '12px',
-                                        }}
+                                        className={`order-card__notice${
+                                            order.reservationActive
+                                                ? ' order-card__notice--active'
+                                                : ''
+                                        }`}
                                     >
-                                        {order.items.map((item) => (
-                                            <div
-                                                key={item.productId}
-                                                style={{
-                                                    display: 'flex',
-                                                    justifyContent:
-                                                        'space-between',
-                                                    padding: '4px 0',
-                                                    fontSize: '0.95rem',
-                                                }}
-                                            >
-                                                <span>
-                                                    {item.productNameSnapshot} ×{' '}
-                                                    <strong>
-                                                        {item.quantity}
-                                                    </strong>
-                                                </span>
-                                                <span>
-                                                    {formatCurrency(
-                                                        item.lineTotal
-                                                    )}
+                                        {order.reservationActive
+                                            ? 'Đang giữ hàng tại kho — vui lòng hoàn tất thanh toán trước khi hết hạn.'
+                                            : 'Hàng giữ đã giải phóng — bạn vẫn có thể thử lại thanh toán nếu kho còn đủ hàng.'}
+                                    </div>
+                                )}
+
+                                <div className="order-card__items">
+                                    {order.items.map((item) => {
+                                        const catalogProduct = products.find(
+                                            (p) => Number(p.id) === Number(item.productId)
+                                        )
+                                        const thumbProduct = {
+                                            id: item.productId,
+                                            name: item.productNameSnapshot,
+                                            category: catalogProduct?.category ?? '',
+                                            imageUrl:
+                                                item.imageUrl ?? catalogProduct?.imageUrl ?? null,
+                                        }
+
+                                        return (
+                                            <div key={item.productId} className="order-item-row">
+                                                <div className="order-item-row__left">
+                                                    <div className="order-item-row__thumb">
+                                                        <ProductThumb product={thumbProduct} />
+                                                    </div>
+                                                    <div className="order-item-row__info">
+                                                        <span className="order-item-row__name">
+                                                            {item.productNameSnapshot}
+                                                        </span>
+                                                        <span className="order-item-row__qty">
+                                                            x{item.quantity}
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <span className="order-item-row__price">
+                                                    {formatCurrency(item.lineTotal)}
                                                 </span>
                                             </div>
-                                        ))}
+                                        )
+                                    })}
+                                </div>
+
+                                <div className="order-card__foot">
+                                    <div className="order-card__total-row">
+                                        {order.discountAmount > 0 && (
+                                            <span className="order-card__discount">
+                                                Đã giảm {formatCurrency(order.discountAmount)}
+                                                {order.voucherCode ? ` (${order.voucherCode})` : ''}
+                                            </span>
+                                        )}
+                                        <span className="order-card__total">
+                                            Tổng tiền: {formatCurrency(order.totalAmount)}
+                                        </span>
                                     </div>
 
-                                    <div
-                                        style={{
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center',
-                                            flexWrap: 'wrap',
-                                            gap: '12px',
-                                        }}
-                                    >
-                                        <div
-                                            style={{
-                                                fontSize: '1.1rem',
-                                                fontWeight: 'bold',
-                                            }}
+                                    <div className="order-card__actions">
+                                        <Link
+                                            to={`/orders/${order.id}`}
+                                            className="order-btn order-btn--outline"
                                         >
-                                            Tổng tiền:{' '}
-                                            {formatCurrency(order.totalAmount)}
-                                        </div>
+                                            Xem chi tiết &amp; Theo dõi
+                                        </Link>
 
-                                        <div
-                                            style={{
-                                                display: 'flex',
-                                                flexWrap: 'wrap',
-                                                gap: '10px',
-                                            }}
-                                        >
-                                            <Link
-                                                to={`/orders/${order.id}`}
-                                                style={{
-                                                    background: '#eff6ff',
-                                                    color: '#1d4ed8',
-                                                    border: '1px solid #bfdbfe',
-                                                    padding: '8px 14px',
-                                                    borderRadius: '6px',
-                                                    textDecoration: 'none',
-                                                    fontWeight: '500',
-                                                    fontSize: '0.9rem',
-                                                }}
+                                        {isPending && (
+                                            <button
+                                                type="button"
+                                                className="order-btn order-btn--pay"
+                                                disabled={Boolean(order.paymentInProgress)}
+                                                onClick={() =>
+                                                    navigate(`/order-result/${order.id}`)
+                                                }
                                             >
-                                                Xem chi tiết & Theo dõi
-                                            </Link>
+                                                {order.paymentInProgress
+                                                    ? 'Đang đối soát'
+                                                    : order.paymentAttempts?.length > 0
+                                                      ? 'Thử lại thanh toán'
+                                                      : 'Thanh toán ngay'}
+                                            </button>
+                                        )}
 
-                                            {isPending && (
-                                                <button
-                                                    type="button"
-                                                    disabled={Boolean(order.paymentInProgress)}
-                                                    onClick={() =>
-                                                        navigate(
-                                                            `/order-result/${order.id}`
-                                                        )
-                                                    }
-                                                    style={{
-                                                        background: order.paymentInProgress
-                                                            ? '#94a3b8'
-                                                            : '#16a34a',
-                                                        color: '#ffffff',
-                                                        border: 'none',
-                                                        padding: '8px 14px',
-                                                        borderRadius: '6px',
-                                                        fontWeight: '500',
-                                                        fontSize: '0.9rem',
-                                                        cursor: order.paymentInProgress
-                                                            ? 'not-allowed'
-                                                            : 'pointer',
-                                                    }}
-                                                >
-                                                    {order.paymentInProgress
-                                                        ? 'Đang đối soát'
-                                                        : order.paymentAttempts
-                                                            ?.length > 0
-                                                            ? 'Thử lại thanh toán'
-                                                            : 'Thanh toán ngay'}
-                                                </button>
-                                            )}
+                                        {order.canCancel && (
+                                            <button
+                                                type="button"
+                                                className="order-btn order-btn--danger"
+                                                disabled={
+                                                    Boolean(busyOrderId) ||
+                                                    Boolean(order.paymentInProgress)
+                                                }
+                                                onClick={() => handleCancelOrder(order)}
+                                            >
+                                                {busyOrderId === order.id
+                                                    ? 'Đang hủy...'
+                                                    : 'Hủy đơn hàng'}
+                                            </button>
+                                        )}
 
-                                            {order.canCancel && (
-                                                <button
-                                                    type="button"
-                                                    disabled={Boolean(busyOrderId) || Boolean(order.paymentInProgress)}
-                                                    onClick={() =>
-                                                        handleCancelOrder(order)
-                                                    }
-                                                    style={{
-                                                        background: '#fef2f2',
-                                                        color: '#dc2626',
-                                                        border: '1px solid #fca5a5',
-                                                        padding: '8px 14px',
-                                                        borderRadius: '6px',
-                                                        fontWeight: '500',
-                                                        fontSize: '0.9rem',
-                                                        cursor: canCancel
-                                                            ? 'pointer'
-                                                            : 'not-allowed',
-                                                        opacity: canCancel ? 1 : 0.6,
-                                                    }}
-                                                >
-                                                    {busyOrderId === order.id
-                                                        ? 'Đang hủy...'
-                                                        : 'Hủy đơn hàng'}
-                                                </button>
-                                            )}
-                                        </div>
+                                        {canBuyAgain && (
+                                            <button
+                                                type="button"
+                                                className="order-btn order-btn--dark"
+                                                onClick={() => handleBuyAgain(order)}
+                                            >
+                                                Mua lại
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
-                            )
-                        })}
-                    </div>
-                )}
+                            </article>
+                        )
+                    })}
+                </div>
+            )}
 
-                <ProductPagination
-                    page={pagination.page}
-                    totalPages={pagination.totalPages}
-                    onPageChange={setPage}
-                    disabled={loading}
-                    ariaLabel="Phân trang lịch sử mua hàng"
-                />
-            </div>
-        </>
+            <ProductPagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                onPageChange={setPage}
+                disabled={loading}
+                ariaLabel="Phân trang lịch sử mua hàng"
+            />
+        </div>
     )
 }
 

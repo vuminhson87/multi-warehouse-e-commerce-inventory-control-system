@@ -9,9 +9,12 @@ const EMPTY_PAGINATION = {
   totalPages: 0,
 }
 
-export function useCustomerOrders(token, statusFilter = 'ALL', page = 1) {
+export function useCustomerOrders(token, statusFilter = 'ALL', page = 1, search = '') {
   const [revision, setRevision] = useState(0)
-  const requestKey = token ? `${token}:${statusFilter}:${page}:${revision}` : null
+  const normalizedSearch = String(search ?? '').trim()
+  const requestKey = token
+    ? `${token}:${statusFilter}:${page}:${normalizedSearch}:${revision}`
+    : null
 
   const [state, setState] = useState({
     key: null,
@@ -28,7 +31,7 @@ export function useCustomerOrders(token, statusFilter = 'ALL', page = 1) {
       return () => { cancelled = true }
     }
 
-    getOrdersApi(token, { page, limit: 20, status: statusFilter })
+    getOrdersApi(token, { page, limit: 20, status: statusFilter, search: normalizedSearch })
       .then(data => {
         if (!cancelled) {
           setState({
@@ -51,7 +54,7 @@ export function useCustomerOrders(token, statusFilter = 'ALL', page = 1) {
       })
 
     return () => { cancelled = true }
-  }, [token, statusFilter, page, requestKey])
+  }, [token, statusFilter, page, normalizedSearch, requestKey])
 
   if (!requestKey) {
     return {

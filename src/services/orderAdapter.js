@@ -28,6 +28,7 @@ export function adaptOrder(dto) {
     items: (dto.items ?? []).map(i => ({
       ...i,
       productNameSnapshot: i.productName ?? i.productNameSnapshot ?? '',
+      imageUrl: i.imageUrl ?? null,
       unitPriceSnapshot: Number(i.unitPrice ?? i.unitPriceSnapshot ?? 0),
       lineTotal: Number(i.lineTotal),
       quantity: Number(i.quantity),

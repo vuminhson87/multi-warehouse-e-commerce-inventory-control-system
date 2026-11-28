@@ -1,5 +1,4 @@
-// Validate và chuẩn hóa đầu vào của module Order (docs/api-order-payment.md mục 2.1, 4, 5).
-// Hàm thuần: không đụng DB. Ném AppError(VALIDATION_ERROR) khi sai.
+// Validate đầu vào module Order (chặn trường lạ, chuẩn hóa dữ liệu trước khi vào service).
 
 import {
     ADMIN_TRACKABLE_STAGES,
@@ -252,7 +251,6 @@ export function validateCheckoutBody(body, config = businessConfig) {
     }
 }
 
-// Payment: { idempotencyKey, simulate? }
 export function validatePaymentBody(body, config = businessConfig) {
     assertBodyObject(body)
     assertOnlyAllowedFields(body, ['idempotencyKey', 'simulate'])
@@ -282,7 +280,6 @@ export function validatePaymentBody(body, config = businessConfig) {
     return { idempotencyKey, simulate }
 }
 
-// Cancel: { idempotencyKey }
 export function validateCancelBody(body) {
     assertBodyObject(body)
     assertOnlyAllowedFields(body, ['idempotencyKey'])
@@ -290,7 +287,6 @@ export function validateCancelBody(body) {
     return { idempotencyKey: validateIdempotencyKey(body.idempotencyKey) }
 }
 
-// Admin may start order processing only after successful payment.
 export function validateAdminOrderStatusBody(body) {
     assertBodyObject(body)
     assertOnlyAllowedFields(body, ['status'])
@@ -304,7 +300,6 @@ export function validateAdminOrderStatusBody(body) {
     return { status: body.status }
 }
 
-// Admin / Quản lý kho cập nhật mốc giao hàng chi tiết khi đơn đang Processing.
 export function validateAdminTrackingBody(body) {
     assertBodyObject(body)
     assertOnlyAllowedFields(body, ['stage', 'note', 'location', 'trackingCode'])
@@ -358,9 +353,9 @@ export function validateAdminTrackingBody(body) {
     }
 }
 
-// Query danh sách đơn: page, limit, status. Sai thì trả 400, không âm thầm đổi về mặc định.
+// Query danh sách đơn: page, limit, status, search. Sai thì trả 400, không âm thầm đổi về mặc định.
 export function validateListQuery(query = {}, config = businessConfig) {
-    const allowed = ['page', 'limit', 'status']
+    const allowed = ['page', 'limit', 'status', 'search']
     const unknown = Object.keys(query).filter((key) => !allowed.includes(key))
 
     if (unknown.length > 0) {
@@ -389,5 +384,18 @@ export function validateListQuery(query = {}, config = businessConfig) {
         status = query.status
     }
 
-    return { page, limit, status }
+    let search
+    if (query.search !== undefined) {
+        if (typeof query.search !== 'string' || query.search.length > 100) {
+            throw validationError([
+                { field: 'search', reason: 'Từ khóa tìm kiếm tối đa 100 ký tự.' },
+            ])
+        }
+        const trimmed = query.search.trim()
+        if (trimmed) {
+            search = trimmed
+        }
+    }
+
+    return { page, limit, status, ...(search ? { search } : {}) }
 }

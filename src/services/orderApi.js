@@ -36,9 +36,10 @@ export function payOrderApi(token, orderId, simulate, idempotencyKey) {
   })
 }
 
-export function getOrdersApi(token, { page = 1, limit = 20, status } = {}) {
+export function getOrdersApi(token, { page = 1, limit = 20, status, search } = {}) {
   const q = new URLSearchParams({ page: String(page), limit: String(limit) })
   if (status && status !== 'ALL') q.set('status', status)
+  if (search && String(search).trim()) q.set('search', String(search).trim())
   return apiRequest(`/api/orders?${q}`, { token })
 }
 

@@ -277,8 +277,8 @@ try{
  await customer.getByText('Hoàn tất',{exact:true}).first().waitFor()
  assert.equal((await db.order.findUnique({where:{id:firstOrderId}})).status,'Completed')
  await customer.goto(ui+'/orders')
- await customer.locator('#order-status-filter').selectOption('Completed')
- await customer.getByText(`Mã đơn: ${firstOrderId}`,{exact:true}).waitFor()
+ await customer.locator('[data-status-tab="Completed"]').click()
+ await customer.getByText(`Mã đơn: #${firstOrderId}`,{exact:true}).waitFor()
  assert.equal(await customer.getByRole('link',{name:'Xem chi tiết & Theo dõi'}).count(),1)
  checks.push({test:'Customer cannot cancel Processing, confirms receipt, and finds Completed order in filtered history',passed:true})
 

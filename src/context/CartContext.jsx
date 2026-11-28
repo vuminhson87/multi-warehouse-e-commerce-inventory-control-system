@@ -148,30 +148,33 @@ export function CartProvider({ children }) {
         return true
     }
 
-    const addToCart = (product, quantity = 1, { warehouseStock } = {}) => {
+    const addToCart = (product, quantity = 1, { warehouseStock, silent = false } = {}) => {
+        const notify = (msg) => {
+            if (!silent) alert(msg)
+        }
         const productId = Number(product?.id)
         const currentProduct = products.find((item) => Number(item.id) === productId)
 
         if (!currentProduct || (currentProduct.status ?? 'ACTIVE') !== 'ACTIVE') {
-            alert('Sản phẩm không khả dụng để thêm vào giỏ hàng.')
+            notify('Sản phẩm không khả dụng để thêm vào giỏ hàng.')
             return false
         }
 
         if (!Number.isSafeInteger(quantity) || quantity < 1) {
-            alert('Số lượng thêm phải là số nguyên dương.')
+            notify('Số lượng thêm phải là số nguyên dương.')
             return false
         }
 
         if (warehouseStock !== undefined
             && (!Number.isSafeInteger(warehouseStock) || warehouseStock < 0)) {
-            alert('Thông tin tồn kho không hợp lệ.')
+            notify('Thông tin tồn kho không hợp lệ.')
             return false
         }
 
         const available = warehouseStock ?? Number(currentProduct.maxAvailable ?? 0)
 
         if (!Number.isSafeInteger(available) || available <= 0) {
-            alert(warehouseStock === undefined
+            notify(warehouseStock === undefined
                 ? 'Sản phẩm hiện đã hết hàng, không thể thêm vào giỏ hàng.'
                 : 'Sản phẩm hiện đã hết hàng tại kho đang xem.')
             return false
@@ -192,7 +195,7 @@ export function CartProvider({ children }) {
         })
 
         if (!added) {
-            alert(`Tổng số lượng sản phẩm trong giỏ không được vượt quá ${limit}.`)
+            notify(`Tổng số lượng sản phẩm trong giỏ không được vượt quá ${limit}.`)
         }
 
         return added
