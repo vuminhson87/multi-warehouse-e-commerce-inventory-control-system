@@ -173,7 +173,9 @@ function ContactPage() {
                     </div>
                     <div className="contact-info-card">
                         <span className="contact-info-label">Email hỗ trợ</span>
-                        <span className="contact-info-value">multiwarehousesystem@gmail.com</span>
+                        <span className="contact-info-value contact-info-value--email">
+                            multiwarehousesystem@gmail.com
+                        </span>
                         <span className="contact-info-sub">Phản hồi trong 30 phút – 2 giờ</span>
                     </div>
                     <div className="contact-info-card">

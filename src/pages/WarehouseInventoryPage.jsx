@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -8,6 +8,8 @@ import {
     restockWarehouseProduct,
 } from '../services/inventoryApi.js'
 import { useProducts } from '../context/ProductContext'
+import { buildProductCategoryOptions } from '../constants/productCategories'
+import { buildProductFallback, filterWarehouseInventory } from '../utils/stockThresholds'
 import LucideIcon from '../components/LucideIcon'
 import ProductThumb from '../components/ProductThumb'
 import ProductPagination from '../components/ProductPagination'
@@ -23,6 +25,8 @@ function WarehouseInventoryPage() {
     const [searchParams, setSearchParams] = useSearchParams()
     const [warehouseResult, setWarehouseResult] = useState(null)
     const [inventoryResult, setInventoryResult] = useState(null)
+    const [keyword, setKeyword] = useState('')
+    const [selectedCategory, setSelectedCategory] = useState('ALL')
     const [editingProductId, setEditingProductId] = useState(null)
     const [quantity, setQuantity] = useState('')
     const [adjustItem, setAdjustItem] = useState(null)
@@ -48,9 +52,21 @@ function WarehouseInventoryPage() {
         inventoryResult?.revision === revision
         ? inventoryResult
         : null
-    const inventory = inventoryData?.items ?? []
-    const warehousePage = getInventoryPage(inventory.length, searchParams.get('page'))
-    const warehousePageRows = inventory.slice(warehousePage.start, warehousePage.end)
+    const inventory = useMemo(() => inventoryData?.items ?? [], [inventoryData])
+    const categoryOptions = useMemo(
+        () => buildProductCategoryOptions(inventory),
+        [inventory]
+    )
+    const effectiveCategory = categoryOptions.includes(selectedCategory)
+        ? selectedCategory
+        : 'ALL'
+    const hasActiveFilters = keyword.trim() !== '' || effectiveCategory !== 'ALL'
+    const filteredInventory = useMemo(
+        () => filterWarehouseInventory(inventory, { keyword, category: effectiveCategory }),
+        [inventory, keyword, effectiveCategory]
+    )
+    const warehousePage = getInventoryPage(filteredInventory.length, searchParams.get('page'))
+    const warehousePageRows = filteredInventory.slice(warehousePage.start, warehousePage.end)
     const canRestock = currentUser?.role === 'WAREHOUSE_MANAGER' &&
         selectedWarehouseId !== undefined &&
         selectedWarehouseId === currentUser.assignedWarehouseId
@@ -100,6 +116,20 @@ function WarehouseInventoryPage() {
     function resetForm() {
         setEditingProductId(null)
         setQuantity('')
+    }
+
+    function clearPageParam(replace = false) {
+        if (!searchParams.has('page')) return
+        const params = new URLSearchParams(searchParams)
+        params.delete('page')
+        setSearchParams(params, { replace })
+    }
+
+    function handleClearFilters() {
+        setKeyword('')
+        setSelectedCategory('ALL')
+        resetForm()
+        clearPageParam(true)
     }
 
     useEffect(() => {
@@ -314,6 +344,13 @@ function WarehouseInventoryPage() {
             <section className="mgmt-card">
                 <div className="mgmt-card__head">
                     <h2>Chi tiết tồn kho</h2>
+                    {selectedWarehouse && inventoryData && inventory.length > 0 && (
+                        <span className="mgmt-badge mgmt-badge--muted">
+                            {hasActiveFilters
+                                ? `${filteredInventory.length} / ${inventory.length} sản phẩm`
+                                : `${inventory.length} sản phẩm`}
+                        </span>
+                    )}
                 </div>
 
                 {feedback && <p role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
@@ -330,37 +367,107 @@ function WarehouseInventoryPage() {
                     </div>
                 ) : (
                     <>
-                        <div className="mgmt-table-wrap">
-                            <table className="mgmt-table">
-                                <thead>
-                                    <tr>
-                                        <th>Sản phẩm</th>
-                                        <th className="num">Tồn thực tế</th>
-                                        <th className="num">Đang giữ</th>
-                                        <th className="num">Có thể bán</th>
-                                        <th>Thao tác</th>
-                                    </tr>
-                                </thead>
+                        <div className="mgmt-toolbar">
+                            <input
+                                id="warehouse-inventory-search"
+                                type="search"
+                                className="mgmt-input"
+                                placeholder="Tìm theo tên sản phẩm hoặc mã SKU..."
+                                value={keyword}
+                                disabled={pending}
+                                onChange={(event) => {
+                                    setKeyword(event.target.value)
+                                    resetForm()
+                                    clearPageParam(true)
+                                }}
+                                aria-label="Tìm sản phẩm trong kho"
+                            />
+                            <select
+                                id="warehouse-category-filter"
+                                className="mgmt-select"
+                                value={effectiveCategory}
+                                disabled={pending}
+                                onChange={(event) => {
+                                    setSelectedCategory(event.target.value)
+                                    resetForm()
+                                    clearPageParam(false)
+                                }}
+                                aria-label="Lọc theo danh mục"
+                            >
+                                <option value="ALL">Tất cả danh mục</option>
+                                {categoryOptions.map((category) => (
+                                    <option key={category} value={category}>
+                                        {category}
+                                    </option>
+                                ))}
+                            </select>
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    className="mgmt-btn mgmt-btn--ghost"
+                                    disabled={pending}
+                                    onClick={handleClearFilters}
+                                >
+                                    Xóa bộ lọc
+                                </button>
+                            )}
+                        </div>
 
-                                <tbody>
-                                    {warehousePageRows.map((item) => {
-                                        const product = products.find(
-                                            (p) => p.id === item.productId
-                                        )
-                                        const isEditingRow = canRestock && editingProductId === item.productId
+                        {filteredInventory.length === 0 ? (
+                            <div className="mgmt-empty">
+                                <strong>Không có sản phẩm phù hợp</strong>
+                                Không tìm thấy sản phẩm nào khớp với từ khóa hoặc danh mục đã chọn.
+                                <div style={{ marginTop: 12 }}>
+                                    <button
+                                        type="button"
+                                        className="mgmt-btn mgmt-btn--sm mgmt-btn--ghost"
+                                        onClick={handleClearFilters}
+                                    >
+                                        Xóa bộ lọc
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <div className="mgmt-table-wrap">
+                                    <table className="mgmt-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Sản phẩm</th>
+                                                <th className="num">Tồn thực tế</th>
+                                                <th className="num">Đang giữ</th>
+                                                <th className="num">Có thể bán</th>
+                                                <th>Thao tác</th>
+                                            </tr>
+                                        </thead>
 
-                                        return (
-                                            <tr key={item.productId}>
-                                                <td>
-                                                    <div className="mgmt-product-cell">
-                                                        {product && (
-                                                            <ProductThumb product={product} />
-                                                        )}
-                                                        <span>
-                                                            {item.productName}
-                                                        </span>
-                                                    </div>
-                                                </td>
+                                        <tbody>
+                                            {warehousePageRows.map((item) => {
+                                                const product = products.find(
+                                                    (p) => Number(p.id) === Number(item.productId)
+                                                )
+                                                const thumbProduct = product ?? buildProductFallback(item)
+                                                const isEditingRow = canRestock && editingProductId === item.productId
+
+                                                return (
+                                                    <tr key={item.productId}>
+                                                        <td>
+                                                            <div className="mgmt-product-cell">
+                                                                {thumbProduct && (
+                                                                    <ProductThumb product={thumbProduct} />
+                                                                )}
+                                                                <div className="mgmt-product-cell__info">
+                                                                    <span>
+                                                                        {item.productName}
+                                                                    </span>
+                                                                    {item.category && (
+                                                                        <small className="mgmt-product-cell__meta">
+                                                                            {item.category}
+                                                                        </small>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </td>
                                                 <td className="num">{item.onHand}</td>
                                                 <td className="num">{item.reserved}</td>
                                                 <td className="num">{item.available}</td>
@@ -439,6 +546,8 @@ function WarehouseInventoryPage() {
                             getPageHref={(page) => getInventoryPageHref(searchParams, 'page', page)}
                             ariaLabel="Phân trang sản phẩm trong kho"
                         />
+                    </>
+                )}
                     </>
                 )}
             </section>

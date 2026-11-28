@@ -1,3 +1,5 @@
+import { normalizeSearchText } from './productSearch.js'
+
 // 'OUT_OF_STOCK' | 'LOW_STOCK' | 'NORMAL'
 export function getStockStatus(available, threshold) {
     if (available <= 0) return 'OUT_OF_STOCK'
@@ -39,4 +41,40 @@ export function mergeInventoryProducts(products = [], rows = []) {
 
     return merged
 }
+
+export function filterWarehouseInventory(items = [], { keyword = '', category = 'ALL' } = {}) {
+    const rawTrimmed = String(keyword ?? '').trim()
+    const rawLower = rawTrimmed.toLowerCase()
+    const normalizedQuery = normalizeSearchText(rawTrimmed)
+
+    return items.filter((item) => {
+        if (category && category !== 'ALL' && item?.category !== category) {
+            return false
+        }
+
+        if (!rawTrimmed) {
+            return true
+        }
+
+        const rawName = String(item?.productName ?? item?.name ?? '').toLowerCase()
+        const rawSku = String(item?.sku ?? '').toLowerCase()
+        if (rawName.includes(rawLower) || rawSku.includes(rawLower)) {
+            return true
+        }
+
+        if (!normalizedQuery) {
+            return false
+        }
+
+        const normName = normalizeSearchText(item?.productName ?? item?.name)
+        const normSku = normalizeSearchText(item?.sku)
+        const normCategory = normalizeSearchText(item?.category)
+        return (
+            normName.includes(normalizedQuery) ||
+            normSku.includes(normalizedQuery) ||
+            normCategory.includes(normalizedQuery)
+        )
+    })
+}
+
 
