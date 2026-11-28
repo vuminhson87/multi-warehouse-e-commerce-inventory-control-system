@@ -1,9 +1,4 @@
-// M3 - Nguyễn Anh Quân: Tiện ích transaction PostgreSQL có thử lại khi xung đột tạm thời.
-// NFR-REL-01: mọi thao tác reserve/payment/inventory chạy trong transaction, lỗi thì rollback toàn bộ.
-// Service (M2) sở hữu nghiệp vụ, gọi runInTransaction rồi truyền `tx` cho các repository.
-//
-// Lưu ý quan trọng (contract mục 8): KHÔNG gọi mock gateway hay I/O chậm bên trong `work`,
-// để không giữ row lock trong lúc chờ bên ngoài.
+// Interactive PostgreSQL transaction có retry tự động khi deadlock/serialization conflict.
 
 import { Prisma } from '@prisma/client'
 import prisma from './prisma.js'
@@ -48,13 +43,7 @@ export const IsolationLevel = Object.freeze({
     SERIALIZABLE: Prisma.TransactionIsolationLevel?.Serializable ?? 'Serializable',
 })
 
-/**
- * Chạy `work(tx)` trong một interactive transaction.
- * - Mặc định READ COMMITTED + khóa hàng (SELECT ... FOR UPDATE) + UPDATE có điều kiện trong repository.
- * - Tự thử lại tối đa `maxRetries` lần khi deadlock/serialization failure.
- * - Hết lượt thử lại → AppError TEMPORARY_CONFLICT (HTTP 503) để client thử lại sau.
- * - AppError nghiệp vụ (OUT_OF_STOCK...) ném ra ngay, không thử lại.
- */
+// Không gọi mock gateway hay I/O chậm bên trong work để tránh giữ row lock lâu.
 export async function runInTransaction(work, options = {}) {
     const {
         client = prisma,

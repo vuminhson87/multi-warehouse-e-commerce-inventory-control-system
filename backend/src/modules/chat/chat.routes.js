@@ -32,7 +32,7 @@ function enforceMessageRateLimit(key) {
   msgBuckets.set(key, arr)
 }
 
-// 1. Trợ lý tự động (công khai cho cả khách vãng lai; nếu có JWT thì đọc thêm đơn hàng)
+// Trợ lý tự động (công khai; bản /bot/auth đọc thêm đơn của khách).
 router.post('/bot', async (req, res, next) => {
   try {
     const { topic, query } = req.body || {}
@@ -43,7 +43,6 @@ router.post('/bot', async (req, res, next) => {
   }
 })
 
-// Phiên bản có đăng nhập để Bot tra cứu đơn hàng của chính khách
 router.post('/bot/auth', requireAuth, async (req, res, next) => {
   try {
     const { topic, query } = req.body || {}
@@ -57,7 +56,6 @@ router.post('/bot/auth', requireAuth, async (req, res, next) => {
   }
 })
 
-// 2. Khách hàng xem số tin chưa đọc (nhẹ, dùng cho polling nền khi đóng hộp chat)
 router.get('/customer/unread', requireAuth, requireRole('CUSTOMER'), async (req, res, next) => {
   try {
     const data = await getCustomerUnreadSummary(req.user.id)
@@ -67,7 +65,6 @@ router.get('/customer/unread', requireAuth, requireRole('CUSTOMER'), async (req,
   }
 })
 
-// 3. Khách hàng lấy hội thoại với 1 kho cụ thể
 router.get('/customer/conversation', requireAuth, requireRole('CUSTOMER'), async (req, res, next) => {
   try {
     const warehouseId = req.query.warehouseId || 1
@@ -79,7 +76,6 @@ router.get('/customer/conversation', requireAuth, requireRole('CUSTOMER'), async
   }
 })
 
-// 4. Khách hàng gửi tin nhắn cho Quản lý kho
 router.post('/customer/messages', requireAuth, requireRole('CUSTOMER'), async (req, res, next) => {
   try {
     enforceMessageRateLimit(`cust:${req.user.id}`)
@@ -90,7 +86,7 @@ router.post('/customer/messages', requireAuth, requireRole('CUSTOMER'), async (r
   }
 })
 
-// 5. Quản lý kho / Admin xem danh sách hội thoại (tự khóa theo kho phụ trách nếu là WAREHOUSE_MANAGER)
+// Quản lý kho tự động bị giới hạn theo kho phụ trách trong chat.service.
 router.get(
   '/staff/conversations',
   requireAuth,
@@ -108,7 +104,6 @@ router.get(
   }
 )
 
-// 6. Quản lý kho / Admin xem chi tiết tin nhắn 1 hội thoại
 router.get(
   '/staff/conversations/:id',
   requireAuth,
@@ -123,7 +118,6 @@ router.get(
   }
 )
 
-// 7. Quản lý kho / Admin trả lời khách hàng
 router.post(
   '/staff/conversations/:id/reply',
   requireAuth,
@@ -139,7 +133,6 @@ router.post(
   }
 )
 
-// 8. Quản lý kho / Admin cập nhật trạng thái hội thoại (OPEN / REPLIED / CLOSED)
 router.patch(
   '/staff/conversations/:id/status',
   requireAuth,

@@ -1,13 +1,4 @@
-// M3 - Nguyễn Anh Quân: Tầng lưu trữ sản phẩm (Catalog & Admin Product Management).
-// Truy vết: SR-CAT-01..03, SR-PROD-01..03, SR-ORD-01, SR-HIS-02, NFR-PER-01, NFR-SEC-07.
-//
-// Nguyên tắc:
-// - Danh mục khách xem (listActiveProducts) chỉ trả sản phẩm `isActive = true` (SR-CAT-01)
-//   và kèm tổng `available` / `inStock` từ các kho (SR-CAT-03).
-// - Admin ngừng kinh doanh (discontinueProduct) chỉ đặt `isActive = false`, KHÔNG xóa bản ghi
-//   để lịch sử đơn hàng còn nguyên vẹn (SR-PROD-03).
-// - Khi checkout, M2 dùng `findActiveProductsForCheckout` để lấy tên/giá chuẩn từ PostgreSQL
-//   tạo snapshot vào `order_items`, không bao giờ tin tên/giá do frontend gửi lên.
+// Repository sản phẩm: catalog chỉ hiện isActive=true; ngừng bán chỉ soft-discontinue để giữ lịch sử đơn.
 
 import { getAvailableByProduct, syncAllLowStockAlerts } from '../inventory/inventory.repository.js'
 import { SEED_WAREHOUSES } from '../../../prisma/seed-data.js'
@@ -48,10 +39,6 @@ function assertNonEmptyString(value, field, maxLength = 200) {
     return value.trim()
 }
 
-/**
- * SR-CAT-01, SR-CAT-02, SR-CAT-03: Danh sách sản phẩm đang kinh doanh cho khách hàng,
- * hỗ trợ tìm theo tên hoặc danh mục và đính kèm trạng thái tồn kho tổng hợp.
- */
 export async function listActiveProducts(
     client,
     { search = '', category = '', page = 1, limit = 24 } = {}
@@ -97,10 +84,6 @@ export async function listActiveProducts(
     }
 }
 
-/**
- * SR-CAT-03: Chi tiết một sản phẩm kèm trạng thái tồn kho.
- * Nếu `includeInactive = false` (mặc định cho khách hàng), sản phẩm ngừng bán sẽ trả null.
- */
 export async function findProductById(client, productId, { includeInactive = false } = {}) {
     const product = await client.product.findUnique({ where: { id: productId } })
 
@@ -112,11 +95,7 @@ export async function findProductById(client, productId, { includeInactive = fal
     return mapProduct(product, availableMap.get(product.id) ?? 0)
 }
 
-/**
- * Phục vụ M2 khi checkout (UC04): lấy thông tin sản phẩm từ DB để kiểm tra sản phẩm
- * tồn tại, còn kinh doanh (`isActive = true`) và lấy `name`, `price` làm snapshot.
- * Ném `AppError(PRODUCT_UNAVAILABLE)` nếu có bất kỳ sản phẩm nào không tồn tại hoặc đã ngừng bán.
- */
+// Lấy giá/tên chuẩn từ DB khi checkout để tạo snapshot, không tin dữ liệu client gửi lên.
 export async function findActiveProductsForCheckout(client, productIds) {
     const uniqueIds = [...new Set(productIds)]
     const products = await client.product.findMany({
@@ -152,9 +131,7 @@ export async function findActiveProductsForCheckout(client, productIds) {
     })
 }
 
-/**
- * SR-PROD-01: Admin thêm sản phẩm mới và khởi tạo dòng tồn kho (onHand=0, reserved=0) cho các kho.
- */
+// Tạo sản phẩm mới và khởi tạo sẵn dòng tồn kho cho tất cả các kho.
 export async function createProduct(
     tx,
     { sku, name, category, price, description = '', imageUrl = null, warehouseIds }
@@ -203,9 +180,6 @@ export async function createProduct(
     return mapProduct(product, 0)
 }
 
-/**
- * SR-PROD-02: Admin cập nhật thông tin sản phẩm. Lịch sử đơn cũ giữ nguyên nhờ snapshot ở OrderItem.
- */
 export async function updateProduct(tx, productId, { name, category, price, description, imageUrl }) {
     const data = {}
     if (name !== undefined) data.name = assertNonEmptyString(name, 'name', 200)
@@ -223,9 +197,6 @@ export async function updateProduct(tx, productId, { name, category, price, desc
     return mapProduct(updated, availableMap.get(productId) ?? 0)
 }
 
-/**
- * SR-PROD-03: Admin ngừng kinh doanh sản phẩm (soft-discontinue, không xóa bản ghi).
- */
 export async function discontinueProduct(tx, productId) {
     const updated = await tx.product.update({
         where: { id: productId },
@@ -236,7 +207,6 @@ export async function discontinueProduct(tx, productId) {
     return mapProduct(updated, availableMap.get(productId) ?? 0)
 }
 
-// User-authorized extension: reactivate without changing inventory or order snapshots.
 export async function activateProduct(tx,productId) {
  const updated=await tx.product.update({where:{id:productId},data:{isActive:true,discontinuedAt:null}})
  const available=await getAvailableByProduct(tx,[productId])

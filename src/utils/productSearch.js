@@ -1,6 +1,3 @@
-/**
- * Chuẩn hóa chuỗi tìm kiếm: bỏ dấu tiếng Việt, chuyển chữ thường, gộp khoảng trắng.
- */
 export function normalizeSearchText(value) {
     return String(value ?? '')
         .normalize('NFD')
@@ -12,10 +9,7 @@ export function normalizeSearchText(value) {
         .trim()
 }
 
-/**
- * Khoảng cách Damerau-Levenshtein (Optimal String Alignment):
- * xử lý thiếu ký tự, thừa ký tự, sai ký tự và đảo chỗ 2 ký tự liền kề.
- */
+// Khoảng cách Damerau-Levenshtein hỗ trợ tìm kiếm gần đúng khi gõ sai chính tả.
 function damerauLevenshtein(a, b) {
     const m = a.length
     const n = b.length
@@ -110,10 +104,6 @@ function scoreTokenAgainstWords(queryToken, targetWords) {
     return best
 }
 
-/**
- * Chấm điểm mức độ phù hợp của sản phẩm với từ khóa tìm kiếm.
- * Trả về 0 nếu không khớp.
- */
 export function scoreProductMatch(product, rawQuery) {
     const queryNorm = normalizeSearchText(rawQuery)
     if (!queryNorm || !product) return 0
@@ -157,9 +147,6 @@ export function scoreProductMatch(product, rawQuery) {
     return tokenScoreSum + bonus
 }
 
-/**
- * Trả về tối đa `limit` sản phẩm đang kinh doanh có tên/danh mục gần giống với từ khóa.
- */
 export function searchProductSuggestions(products = [], rawQuery, limit = 7) {
     const queryNorm = normalizeSearchText(rawQuery)
     if (!queryNorm) return []
