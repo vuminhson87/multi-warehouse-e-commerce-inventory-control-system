@@ -36,6 +36,7 @@ function StaffChatInboxPage() {
   const [revision, setRevision] = useState(0)
 
   const endRef = useRef(null)
+  const replyInputRef = useRef(null)
   const isAdmin = currentUser?.role === 'ADMIN'
   const canAccess =
     currentUser?.role === 'ADMIN' || currentUser?.role === 'WAREHOUSE_MANAGER'
@@ -106,6 +107,17 @@ function StaffChatInboxPage() {
       clearInterval(timer)
     }
   }, [token, canAccess, selectedId])
+
+  // Tự động co giãn chiều cao ô trả lời của nhân viên kho theo độ dài tin nhắn
+  useEffect(() => {
+    const el = replyInputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    const maxHeight = 128
+    const nextHeight = Math.min(el.scrollHeight, maxHeight)
+    el.style.height = `${nextHeight}px`
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
+  }, [replyText, selectedId])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -304,17 +316,25 @@ function StaffChatInboxPage() {
               </div>
 
               <form className="sci-reply-form" onSubmit={handleSendReply}>
-                <input
-                  type="text"
+                <textarea
+                  ref={replyInputRef}
+                  rows={1}
                   className="sci-reply-input"
-                  placeholder="Nhập câu trả lời gửi khách hàng..."
+                  placeholder="Nhập câu trả lời gửi khách hàng... (Shift+Enter để xuống dòng)"
                   disabled={sending}
                   value={replyText}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault()
+                      handleSendReply(e)
+                    }
+                  }}
                   onChange={(e) => setReplyText(e.target.value)}
                 />
                 <button
                   type="submit"
                   className="mgmt-btn mgmt-btn--primary"
+                  style={{ flexShrink: 0 }}
                   disabled={sending || !replyText.trim()}
                 >
                   {sending ? 'Đang gửi...' : 'Gửi phản hồi'}

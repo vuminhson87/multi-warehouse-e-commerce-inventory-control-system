@@ -142,6 +142,8 @@
   font-size: 13.5px;
   line-height: 1.48;
   white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .sci-msg--customer {
@@ -188,6 +190,7 @@
 
 .sci-reply-form {
   display: flex;
+  align-items: flex-end;
   gap: 10px;
   padding: 12px 14px;
   border-top: 1px solid #e4e4e7;
@@ -196,10 +199,26 @@
 
 .sci-reply-input {
   flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 128px;
   padding: 9px 12px;
   border: 1px solid #d4d4d8;
-  border-radius: 8px;
+  border-radius: 10px;
+  font-family: inherit;
   font-size: 14px;
+  line-height: 1.45;
+  color: #18181b;
+  resize: none;
+  overflow-y: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.sci-reply-input:focus {
+  border-color: #09090b;
 }
 
 .sci-empty {

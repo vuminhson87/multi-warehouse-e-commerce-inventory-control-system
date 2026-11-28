@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
   askChatBotApi,
@@ -73,7 +74,9 @@ function formatTime(iso) {
   return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
 }
 
-function SupportChatWidgetInner({ currentUser, token }) {
+function SupportChatWidgetInner({ currentUser, token, authLoading }) {
+  const navigate = useNavigate()
+  const location = useLocation()
   const [isOpen, setIsOpen] = useState(false)
   const [mode, setMode] = useState('BOT') // 'BOT' | 'STAFF'
   const [warehouseId, setWarehouseId] = useState(1)
@@ -94,6 +97,17 @@ function SupportChatWidgetInner({ currentUser, token }) {
     msgSeqRef.current += 1
     return `${prefix}-${msgSeqRef.current}`
   }
+
+  // Tự động co giãn chiều cao ô nhập tin nhắn theo nội dung (tối đa ~4-5 dòng rồi mới cuộn dọc)
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    const maxHeight = 112
+    const nextHeight = Math.min(el.scrollHeight, maxHeight)
+    el.style.height = `${nextHeight}px`
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden'
+  }, [inputText, isOpen, mode])
 
   // Cuộn xuống tin nhắn mới nhất
   useEffect(() => {
@@ -233,6 +247,13 @@ function SupportChatWidgetInner({ currentUser, token }) {
     }
   }
 
+  function handleInputKeyDown(e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      handleSend(e)
+    }
+  }
+
   const activeMessages = mode === 'BOT' ? botMessages : staffMessages
 
   return (
@@ -328,9 +349,37 @@ function SupportChatWidgetInner({ currentUser, token }) {
           )}
 
           <div className="scw-messages">
-            {mode === 'STAFF' && !isCustomer ? (
+            {mode === 'STAFF' && authLoading ? (
               <div className="scw-empty-staff">
-                <strong>Vui lòng đăng nhập tài khoản khách hàng</strong> để chat trực tiếp với Quản lý kho và nhận phản hồi theo từng kho hàng.
+                Đang kiểm tra phiên đăng nhập...
+              </div>
+            ) : mode === 'STAFF' && !isCustomer ? (
+              <div className="scw-empty-staff">
+                <div>
+                  <strong>Vui lòng đăng nhập tài khoản khách hàng</strong> để chat trực tiếp với Quản lý kho và lưu lịch sử trao đổi theo từng kho hàng.
+                </div>
+                <div className="scw-auth-actions">
+                  <button
+                    type="button"
+                    className="scw-auth-btn scw-auth-btn--primary"
+                    onClick={() => {
+                      setIsOpen(false)
+                      navigate('/login', { state: { from: location.pathname } })
+                    }}
+                  >
+                    Đăng nhập ngay
+                  </button>
+                  <button
+                    type="button"
+                    className="scw-auth-btn scw-auth-btn--ghost"
+                    onClick={() => {
+                      setIsOpen(false)
+                      navigate('/register')
+                    }}
+                  >
+                    Đăng ký
+                  </button>
+                </div>
               </div>
             ) : activeMessages.length === 0 ? (
               <div className="scw-empty-staff">
@@ -390,19 +439,20 @@ function SupportChatWidgetInner({ currentUser, token }) {
           )}
 
           <form className="scw-form" onSubmit={handleSend}>
-            <input
+            <textarea
               ref={inputRef}
-              type="text"
+              rows={1}
               className="scw-input"
               placeholder={
                 mode === 'BOT'
                   ? 'Chọn gợi ý ở trên hoặc gõ câu hỏi / tên sản phẩm...'
                   : isCustomer
-                    ? 'Nhập tin nhắn gửi Quản lý kho...'
+                    ? 'Nhập tin nhắn gửi Quản lý kho... (Shift+Enter để xuống dòng)'
                     : 'Đăng nhập để nhắn Quản lý kho'
               }
               disabled={sending || (mode === 'STAFF' && !isCustomer)}
               value={inputText}
+              onKeyDown={handleInputKeyDown}
               onChange={(e) => {
                 setInputText(e.target.value)
                 if (pendingTopic && e.target.value.trim() !== pendingTopic.draft) {
@@ -425,12 +475,13 @@ function SupportChatWidgetInner({ currentUser, token }) {
 }
 
 function SupportChatWidget() {
-  const { currentUser, token } = useAuth()
+  const { currentUser, token, authLoading } = useAuth()
   return (
     <SupportChatWidgetInner
       key={currentUser?.id ?? 'guest'}
       currentUser={currentUser}
       token={token}
+      authLoading={authLoading}
     />
   )
 }
