@@ -9,7 +9,7 @@ import { scoreProductMatch } from '../utils/productSearch'
 import './ProductCatalogPage.css'
 
 const ALL = 'Tất cả'
-const PRODUCTS_PER_PAGE = 10
+const PRODUCTS_PER_PAGE = 12
 
 function readCatalogPage(value) {
     if (!/^[1-9]\d*$/.test(value ?? '')) return 1

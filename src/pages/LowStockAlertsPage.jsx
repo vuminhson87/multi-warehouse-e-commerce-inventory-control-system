@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useProducts } from '../context/ProductContext'
@@ -22,21 +22,117 @@ import {
 
 function ThresholdForm({ products, selectedProductId, currentThreshold, onProductChange, onSave, pending }) {
     const [input, setInput] = useState(String(currentThreshold))
+    const [open, setOpen] = useState(false)
+    const [query, setQuery] = useState('')
+    const pickerRef = useRef(null)
+    const searchRef = useRef(null)
+
+    const selectedProduct = useMemo(
+        () => products.find(product => Number(product.id) === Number(selectedProductId)),
+        [products, selectedProductId]
+    )
+
+    const filteredProducts = useMemo(() => {
+        const q = query.trim().toLowerCase()
+        if (!q) return products
+        return products.filter(product =>
+            String(product.name ?? '').toLowerCase().includes(q)
+        )
+    }, [products, query])
+
+    const closePicker = () => {
+        setOpen(false)
+        setQuery('')
+    }
+
+    useEffect(() => {
+        if (!open) return undefined
+        const handleOutsideClick = (event) => {
+            if (pickerRef.current && !pickerRef.current.contains(event.target)) {
+                closePicker()
+            }
+        }
+        const handleEscape = (event) => {
+            if (event.key === 'Escape') closePicker()
+        }
+        document.addEventListener('mousedown', handleOutsideClick)
+        document.addEventListener('keydown', handleEscape)
+        return () => {
+            document.removeEventListener('mousedown', handleOutsideClick)
+            document.removeEventListener('keydown', handleEscape)
+        }
+    }, [open])
+
+    useEffect(() => {
+        if (open) {
+            searchRef.current?.focus()
+        }
+    }, [open])
 
     return (
-        <div className="mgmt-toolbar" style={{ alignItems: 'center' }}>
-            <label className="mgmt-field" htmlFor="low-stock-product-select">
-                Sản phẩm
-                <select
-                    id="low-stock-product-select"
-                    className="mgmt-select"
-                    value={selectedProductId}
-                    onChange={event => onProductChange(Number(event.target.value))}
-                    disabled={pending || products.length === 0}
-                >
-                    {products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
-                </select>
-            </label>
+        <div className="mgmt-toolbar" style={{ alignItems: 'center', gap: 16 }}>
+            <div className="mgmt-field" style={{ flex: 1, minWidth: 240 }}>
+                <label htmlFor="low-stock-product-select">Sản phẩm</label>
+                <div className="mgmt-picker" ref={pickerRef}>
+                    <button
+                        id="low-stock-product-select"
+                        type="button"
+                        className="mgmt-picker__trigger"
+                        disabled={pending || products.length === 0}
+                        aria-haspopup="listbox"
+                        aria-expanded={open}
+                        onClick={() => (open ? closePicker() : setOpen(true))}
+                    >
+                        <span className="mgmt-picker__label">
+                            {selectedProduct?.name ?? 'Chọn sản phẩm'}
+                        </span>
+                        <span aria-hidden="true" style={{ fontSize: 11, color: '#737373' }}>
+                            {open ? '▲' : '▼'}
+                        </span>
+                    </button>
+
+                    {open && (
+                        <div className="mgmt-picker__menu" role="listbox" aria-label="Danh sách sản phẩm">
+                            <div className="mgmt-picker__search-wrap">
+                                <input
+                                    ref={searchRef}
+                                    type="text"
+                                    className="mgmt-picker__search"
+                                    placeholder="Tìm tên sản phẩm..."
+                                    value={query}
+                                    onChange={event => setQuery(event.target.value)}
+                                />
+                            </div>
+                            <div className="mgmt-picker__list">
+                                {filteredProducts.length > 0 ? (
+                                    filteredProducts.map(product => {
+                                        const isSelected = Number(product.id) === Number(selectedProductId)
+                                        return (
+                                            <button
+                                                key={product.id}
+                                                type="button"
+                                                role="option"
+                                                aria-selected={isSelected}
+                                                className={`mgmt-picker__item ${isSelected ? 'is-selected' : ''}`}
+                                                onClick={() => {
+                                                    onProductChange(Number(product.id))
+                                                    closePicker()
+                                                }}
+                                            >
+                                                {product.name}
+                                            </button>
+                                        )
+                                    })
+                                ) : (
+                                    <div className="mgmt-picker__empty">
+                                        Không tìm thấy sản phẩm phù hợp.
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
             <label className="mgmt-field" htmlFor="low-stock-threshold">
                 Ngưỡng
                 <input
@@ -90,8 +186,8 @@ function LowStockAlertsPage() {
                 const allWarehouses = await loadWarehouses(token, controller.signal)
                 const warehouses = isWarehouseManager
                     ? allWarehouses.filter(
-                          warehouse => Number(warehouse.id) === Number(assignedWarehouseId)
-                      )
+                        warehouse => Number(warehouse.id) === Number(assignedWarehouseId)
+                    )
                     : allWarehouses
                 const [inventoryPages, alerts] = await Promise.all([
                     Promise.all(warehouses.map(warehouse =>

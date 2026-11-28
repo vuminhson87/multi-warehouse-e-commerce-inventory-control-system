@@ -376,7 +376,7 @@
     border-radius: inherit;
 }
 
-.home-product-image > span {
+.home-product-image > span:not(.product-card__badge) {
     display: inline-flex;
     align-items: center;
     justify-content: center;

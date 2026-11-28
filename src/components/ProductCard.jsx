@@ -37,7 +37,7 @@ function ProductCard({ product }) {
     }
 
     return (
-        <article className="product-card">
+        <article className={`product-card ${!canAdd ? 'is-unavailable' : ''}`}>
             <div className="product-card__media product-card-image home-product-image">
                 <Link
                     to={detailPath}
