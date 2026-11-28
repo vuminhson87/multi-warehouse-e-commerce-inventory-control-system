@@ -47,6 +47,23 @@ function PurchaseHistoryPage() {
     const [page, setPage] = useState(1)
     const [feedback, setFeedback] = useState(null)
     const [busyOrderId, setBusyOrderId] = useState(null)
+    const [confirmCancelOrder, setConfirmCancelOrder] = useState(null)
+
+    useEffect(() => {
+        if (!confirmCancelOrder) return undefined
+        const previousOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        const onKeyDown = (event) => {
+            if (event.key === 'Escape' && !busyOrderId) {
+                setConfirmCancelOrder(null)
+            }
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => {
+            window.removeEventListener('keydown', onKeyDown)
+            document.body.style.overflow = previousOverflow
+        }
+    }, [confirmCancelOrder, busyOrderId])
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -84,14 +101,20 @@ function PurchaseHistoryPage() {
         setFeedback(null)
     }
 
-    const handleCancelOrder = async (order) => {
+    const handleCancelOrder = (order) => {
         if (busyOrderId || !order.canCancel) return
-        if (!window.confirm(`Bạn chắc chắn muốn hủy đơn #${order.id}?`)) return
+        setConfirmCancelOrder(order)
+    }
+
+    const executeCancelOrder = async () => {
+        const order = confirmCancelOrder
+        if (!order || busyOrderId || !order.canCancel) return
         const scope = `cancel:${currentUser.id}:${order.id}`
         setBusyOrderId(order.id)
         try {
             await cancelOrderApi(token, order.id, acquireActionKey(scope))
             clearActionKey(scope)
+            setConfirmCancelOrder(null)
             setFeedback({ ok: true, message: `Đã hủy đơn #${order.id}.` })
             if (
                 statusFilter !== 'ALL' &&
@@ -104,6 +127,7 @@ function PurchaseHistoryPage() {
                 reload()
             }
         } catch (err) {
+            setConfirmCancelOrder(null)
             setFeedback({
                 ok: false,
                 message:
@@ -444,6 +468,51 @@ function PurchaseHistoryPage() {
                 disabled={loading}
                 ariaLabel="Phân trang lịch sử mua hàng"
             />
+
+            {confirmCancelOrder && (
+                <div
+                    className="orders-modal-overlay"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !busyOrderId) {
+                            setConfirmCancelOrder(null)
+                        }
+                    }}
+                >
+                    <div
+                        className="orders-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="orders-cancel-confirm-title"
+                    >
+                        <h3 id="orders-cancel-confirm-title" className="orders-modal__title">
+                            Xác nhận hủy đơn hàng
+                        </h3>
+                        <p className="orders-modal__body">
+                            Bạn chắc chắn muốn hủy đơn <strong>#{confirmCancelOrder.id}</strong>?
+                        </p>
+                        <div className="orders-modal__actions">
+                            <button
+                                type="button"
+                                className="order-btn order-btn--outline"
+                                disabled={Boolean(busyOrderId)}
+                                onClick={() => setConfirmCancelOrder(null)}
+                            >
+                                Đóng
+                            </button>
+                            <button
+                                type="button"
+                                className="order-btn order-btn--danger"
+                                disabled={Boolean(busyOrderId)}
+                                onClick={executeCancelOrder}
+                            >
+                                {busyOrderId === confirmCancelOrder.id
+                                    ? 'Đang hủy…'
+                                    : 'Hủy đơn hàng'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

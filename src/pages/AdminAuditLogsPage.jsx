@@ -207,11 +207,11 @@ function AdminAuditLogsPage() {
                                                     {ACTION_LABELS[log.action] ?? log.action}
                                                 </span>
                                             </td>
-                                            <td>
+                                            <td style={{ whiteSpace: 'nowrap' }}>
                                                 {TARGET_TYPE_LABELS[log.targetType] ?? log.targetType}
                                                 {log.targetId ? ` #${log.targetId}` : ''}
                                             </td>
-                                            <td>{log.warehouseName ?? '—'}</td>
+                                            <td style={{ whiteSpace: 'nowrap' }}>{log.warehouseName ?? '—'}</td>
                                             <td>{log.summary}</td>
                                         </tr>
                                     ))}

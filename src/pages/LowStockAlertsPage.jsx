@@ -370,7 +370,22 @@ function LowStockAlertsPage() {
             <section className="mgmt-card">
                 <div className="mgmt-card__head"><h2>Thiết lập ngưỡng cảnh báo theo sản phẩm</h2></div>
                 <p className="mgmt-note">Ngưỡng được lưu trong hệ thống riêng cho từng sản phẩm tại kho được phân công.</p>
-                {feedback && <p role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+                {feedback && (
+                    <div
+                        className={`mgmt-feedback${feedback.error ? ' mgmt-feedback--error' : ''}`}
+                        role={feedback.error ? 'alert' : 'status'}
+                    >
+                        <span>{feedback.text}</span>
+                        <button
+                            type="button"
+                            className="mgmt-feedback__close"
+                            aria-label="Đóng thông báo"
+                            onClick={() => setFeedback(null)}
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
                 {canEditThreshold ? (
                     <ThresholdForm
                         key={`${assignedWarehouseId}-${effectiveSelectedProductId}-${currentThreshold}`}

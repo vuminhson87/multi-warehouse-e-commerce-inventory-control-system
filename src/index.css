@@ -37,6 +37,7 @@ body,
 
 html {
     overflow-x: clip;
+    zoom: 1.05;
 }
 
 body {
@@ -261,6 +262,11 @@ img {
     background: #111111;
     color: #ffffff;
     font-weight: 600;
+}
+
+.mgmt-picker__item.is-selected:hover:not(:disabled) {
+    background: #27272a;
+    color: #ffffff;
 }
 
 .mgmt-picker__empty {

@@ -226,7 +226,7 @@ function OrderResultPage() {
 
                                 <div className="order-info-block">
                                     <span className="order-info-label">Tình trạng giữ hàng</span>
-                                    <span className="order-info-val order-info-muted">
+                                    <span className="order-info-val">
                                         {isPaid
                                             ? `Đã xuất kho tại ${order.fulfillmentWarehouseName}.`
                                             : isCancelled

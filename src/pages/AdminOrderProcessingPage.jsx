@@ -42,6 +42,7 @@ function AdminOrderProcessingPage() {
     const [result, setResult] = useState(null)
     const [assignedWarehouse, setAssignedWarehouse] = useState(null)
     const [pickingOrder, setPickingOrder] = useState(null)
+    const [confirmingOrder, setConfirmingOrder] = useState(null)
     const [revision, setRevision] = useState(0)
     const [pendingOrderId, setPendingOrderId] = useState(null)
     const [feedback, setFeedback] = useState(null)
@@ -91,18 +92,23 @@ function AdminOrderProcessingPage() {
     }, [token, isWarehouseManager, currentUser?.assignedWarehouseId])
 
     useEffect(() => {
-        if (!pickingOrder) return undefined
+        if (!pickingOrder && !confirmingOrder) return undefined
         const previousOverflow = document.body.style.overflow
         document.body.style.overflow = 'hidden'
         const onKeyDown = (event) => {
-            if (event.key === 'Escape') setPickingOrder(null)
+            if (event.key !== 'Escape') return
+            if (confirmingOrder) {
+                if (pendingOrderId === null) setConfirmingOrder(null)
+            } else if (pickingOrder) {
+                setPickingOrder(null)
+            }
         }
         window.addEventListener('keydown', onKeyDown)
         return () => {
             window.removeEventListener('keydown', onKeyDown)
             document.body.style.overflow = previousOverflow
         }
-    }, [pickingOrder])
+    }, [pickingOrder, confirmingOrder, pendingOrderId])
 
     function changeStatus(nextStatus) {
         const params = new URLSearchParams(searchParams)
@@ -120,20 +126,26 @@ function AdminOrderProcessingPage() {
         return `${location.pathname}?${params.toString()}`
     }
 
-    async function handleStartProcessing(order) {
+    function handleStartProcessing(order) {
         if (submitting.current || order.status !== OrderStatus.PAID) return
-        const confirmed = window.confirm(`Chuyển đơn #${order.id} sang trạng thái đang xử lý? Khách hàng sẽ không thể hủy đơn sau bước này.`)
-        if (!confirmed) return
+        setConfirmingOrder(order)
+    }
+
+    async function confirmStartProcessing() {
+        const order = confirmingOrder
+        if (!order || submitting.current || order.status !== OrderStatus.PAID) return
 
         submitting.current = true
         setPendingOrderId(order.id)
         setFeedback(null)
         try {
             await transitionAdminOrderToProcessingApi(token, order.id)
+            setConfirmingOrder(null)
             setPickingOrder((current) => (current?.id === order.id ? null : current))
             setFeedback({ text: `Đơn hàng #${order.id} đã chuyển sang đang xử lý.` })
             setRevision(value => value + 1)
         } catch (error) {
+            setConfirmingOrder(null)
             if (error.status === 403 && isWarehouseManager) {
                 void refreshCurrentUser?.()
             }
@@ -250,7 +262,22 @@ function AdminOrderProcessingPage() {
                     {pagination && <span>{pagination.total} đơn hàng</span>}
                 </div>
 
-                {feedback && <p role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+                {feedback && (
+                    <div
+                        className={`mgmt-feedback${feedback.error ? ' mgmt-feedback--error' : ''}`}
+                        role={feedback.error ? 'alert' : 'status'}
+                    >
+                        <span>{feedback.text}</span>
+                        <button
+                            type="button"
+                            className="mgmt-feedback__close"
+                            aria-label="Đóng thông báo"
+                            onClick={() => setFeedback(null)}
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
                 {currentResult?.error ? (
                     <div className="mgmt-empty" role="alert">
                         <strong>Không tải được danh sách đơn hàng</strong>
@@ -346,8 +373,12 @@ function AdminOrderProcessingPage() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="picking-list-title"
+                        style={{ padding: '24px 28px' }}
                     >
-                        <div className="mgmt-modal__head">
+                        <div
+                            className="mgmt-modal__head"
+                            style={{ paddingBottom: 14, borderBottom: '1px solid #f4f4f5' }}
+                        >
                             <h2 id="picking-list-title" className="mgmt-modal__title">
                                 Phiếu soạn hàng — Đơn #{pickingOrder.id}
                             </h2>
@@ -361,78 +392,91 @@ function AdminOrderProcessingPage() {
                             </button>
                         </div>
 
-                        <p className="mgmt-note" style={{ marginTop: 10 }}>
-                            Kho xuất: <strong>{pickingOrder.fulfillmentWarehouseName}</strong> · Khách hàng:{' '}
-                            <strong>{pickingOrder.customerUsername || '—'}</strong> · Ngày đặt:{' '}
-                            <strong>{formatDateTime(pickingOrder.createdAt)}</strong>
-                        </p>
+                        <div className="mgmt-modal__scroll" style={{ paddingTop: 14, paddingBottom: 6 }}>
+                            <p className="mgmt-note" style={{ marginTop: 0, marginBottom: 14, fontSize: 13 }}>
+                                Kho xuất: <strong>{pickingOrder.fulfillmentWarehouseName}</strong> · Khách hàng:{' '}
+                                <strong>{pickingOrder.customerUsername || '—'}</strong> · Ngày đặt:{' '}
+                                <strong>{formatDateTime(pickingOrder.createdAt)}</strong>
+                            </p>
 
-                        {pickingOrder.shippingAddress && (
+                            {pickingOrder.shippingAddress && (
+                                <div
+                                    style={{
+                                        background: '#fafafa',
+                                        border: '1px solid #e4e4e7',
+                                        borderRadius: '8px',
+                                        padding: '12px 16px',
+                                        marginBottom: '16px',
+                                        fontSize: '13px',
+                                        lineHeight: 1.6,
+                                        color: '#27272a',
+                                    }}
+                                >
+                                    <div>
+                                        <strong>Người nhận:</strong> {pickingOrder.shippingAddress.fullName} ·{' '}
+                                        <strong>SĐT:</strong> {pickingOrder.shippingAddress.phone}
+                                    </div>
+                                    <div>
+                                        <strong>Địa chỉ giao:</strong> {pickingOrder.shippingAddress.addressLine},{' '}
+                                        {pickingOrder.shippingAddress.province}
+                                    </div>
+                                    {pickingOrder.shippingAddress.note && (
+                                        <div style={{ color: '#71717a' }}>
+                                            <strong>Ghi chú:</strong> {pickingOrder.shippingAddress.note}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
                             <div
+                                className="mgmt-table-wrap"
                                 style={{
-                                    background: '#f8fafc',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '8px',
-                                    padding: '10px 14px',
-                                    marginBottom: '12px',
-                                    fontSize: '13px',
-                                    color: '#334155',
+                                    marginBottom: 16,
+                                    border: '1px solid #e4e4e7',
+                                    borderRadius: 8,
                                 }}
                             >
-                                <div>
-                                    <strong>Người nhận:</strong> {pickingOrder.shippingAddress.fullName} ·{' '}
-                                    <strong>SĐT:</strong> {pickingOrder.shippingAddress.phone}
-                                </div>
-                                <div>
-                                    <strong>Địa chỉ giao:</strong> {pickingOrder.shippingAddress.addressLine},{' '}
-                                    {pickingOrder.shippingAddress.province}
-                                </div>
-                                {pickingOrder.shippingAddress.note && (
-                                    <div style={{ color: '#64748b' }}>
-                                        <strong>Ghi chú:</strong> {pickingOrder.shippingAddress.note}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-
-                        <div className="mgmt-table-wrap" style={{ marginBottom: 16 }}>
-                            <table className="mgmt-table" style={{ minWidth: 460 }}>
-                                <thead>
-                                    <tr>
-                                        <th>Mã SP</th>
-                                        <th>Sản phẩm</th>
-                                        <th className="num">SL cần lấy</th>
-                                        <th className="num">Đơn giá</th>
-                                        <th className="num">Thành tiền</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {pickingOrder.items.map((item) => (
-                                        <tr key={item.productId}>
-                                            <td>#{item.productId}</td>
-                                            <td>{item.productNameSnapshot}</td>
-                                            <td className="num">
-                                                <strong>{item.quantity}</strong>
-                                            </td>
-                                            <td className="num">{formatCurrency(item.unitPriceSnapshot)}</td>
-                                            <td className="num">{formatCurrency(item.lineTotal)}</td>
+                                <table className="mgmt-table mgmt-table--compact" style={{ minWidth: 520, fontSize: 13 }}>
+                                    <thead>
+                                        <tr>
+                                            <th style={{ padding: '10px 14px', fontSize: 11.5 }}>Mã SP</th>
+                                            <th style={{ padding: '10px 14px', fontSize: 11.5 }}>Sản phẩm</th>
+                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap' }}>SL cần lấy</th>
+                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap' }}>Đơn giá</th>
+                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap' }}>Thành tiền</th>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                    </thead>
+                                    <tbody>
+                                        {pickingOrder.items.map((item) => (
+                                            <tr key={item.productId}>
+                                                <td style={{ padding: '10px 14px', color: '#71717a' }}>#{item.productId}</td>
+                                                <td style={{ padding: '10px 14px', fontWeight: 500 }}>{item.productNameSnapshot}</td>
+                                                <td className="num" style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                                                    <strong>{item.quantity}</strong>
+                                                </td>
+                                                <td className="num" style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                                                    {formatCurrency(item.unitPriceSnapshot)}
+                                                </td>
+                                                <td className="num" style={{ padding: '10px 14px', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                                                    {formatCurrency(item.lineTotal)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
 
                         {pickingOrder.status === OrderStatus.PROCESSING && (
                             <div
                                 style={{
-                                    border: '1px solid #e5e5e5',
+                                    border: '1px solid #e4e4e7',
                                     borderRadius: '8px',
                                     padding: '14px 16px',
-                                    marginBottom: '16px',
+                                    marginBottom: '8px',
                                     background: '#fafafa',
                                 }}
                             >
-                                <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 700 }}>
+                                <h3 style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#52525b' }}>
                                     Tiến độ giao / nhận hàng
                                 </h3>
 
@@ -440,7 +484,7 @@ function AdminOrderProcessingPage() {
                                     <ul
                                         style={{
                                             listStyle: 'none',
-                                            margin: '0 0 12px',
+                                            margin: 0,
                                             padding: 0,
                                             display: 'flex',
                                             flexDirection: 'column',
@@ -451,7 +495,7 @@ function AdminOrderProcessingPage() {
                                             <li
                                                 key={ev.id ?? `${ev.stage}-${index}`}
                                                 style={{
-                                                    fontSize: 13,
+                                                    fontSize: 12.5,
                                                     paddingLeft: 10,
                                                     borderLeft: '2px solid #171717',
                                                 }}
@@ -475,7 +519,16 @@ function AdminOrderProcessingPage() {
                                     <p className="mgmt-note" style={{ marginTop: 0 }}>Chưa có mốc vận chuyển bổ sung.</p>
                                 )}
 
-                                <form onSubmit={handleAddTrackingEvent} style={{ display: 'grid', gap: 10 }}>
+                                <form
+                                    onSubmit={handleAddTrackingEvent}
+                                    style={{
+                                        display: 'grid',
+                                        gap: 10,
+                                        marginTop: 12,
+                                        paddingTop: 12,
+                                        borderTop: '1px solid #e4e4e7',
+                                    }}
+                                >
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                                         <div>
                                             <label htmlFor="tracking-stage-select" style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
@@ -565,8 +618,17 @@ function AdminOrderProcessingPage() {
                                 </form>
                             </div>
                         )}
+                        </div>
 
-                        <div className="mgmt-modal__actions" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div
+                            className="mgmt-modal__actions"
+                            style={{
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                paddingTop: 16,
+                                borderTop: '1px solid #f4f4f5',
+                            }}
+                        >
                             <span style={{ fontSize: 14, fontWeight: 700 }}>
                                 Tổng ({pickingOrder.itemCount} sản phẩm): {formatCurrency(pickingOrder.totalAmount)}
                             </span>
@@ -589,6 +651,56 @@ function AdminOrderProcessingPage() {
                                     </button>
                                 )}
                             </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {confirmingOrder && (
+                <div
+                    className="mgmt-modal-overlay"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && pendingOrderId === null) {
+                            setConfirmingOrder(null)
+                        }
+                    }}
+                >
+                    <div
+                        className="mgmt-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="confirm-process-order-title"
+                        style={{ maxWidth: 380, padding: '20px 22px' }}
+                    >
+                        <div className="mgmt-modal__head">
+                            <h3
+                                id="confirm-process-order-title"
+                                className="mgmt-modal__title"
+                                style={{ fontSize: 16 }}
+                            >
+                                Xác nhận bắt đầu xử lý
+                            </h3>
+                        </div>
+                        <p className="mgmt-modal__body" style={{ margin: '10px 0 18px', fontSize: 13.5 }}>
+                            Chuyển đơn <strong>#{confirmingOrder.id}</strong> sang trạng thái{' '}
+                            <strong>Đang xử lý</strong>? Khách hàng sẽ không thể hủy đơn sau bước này.
+                        </p>
+                        <div className="mgmt-modal__actions">
+                            <button
+                                type="button"
+                                className="mgmt-btn mgmt-btn--ghost mgmt-btn--sm"
+                                disabled={pendingOrderId !== null}
+                                onClick={() => setConfirmingOrder(null)}
+                            >
+                                Hủy
+                            </button>
+                            <button
+                                type="button"
+                                className="mgmt-btn mgmt-btn--primary mgmt-btn--sm"
+                                disabled={pendingOrderId !== null}
+                                onClick={confirmStartProcessing}
+                            >
+                                {pendingOrderId === confirmingOrder.id ? 'Đang cập nhật…' : 'Xác nhận'}
+                            </button>
                         </div>
                     </div>
                 </div>

@@ -75,9 +75,9 @@
 }
 
 .order-result-feedback--ok {
-    background-color: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    color: #166534;
+    background-color: #fafafa;
+    border: 1px solid #e4e4e7;
+    color: #18181b;
 }
 
 .order-result-feedback--warn {
@@ -219,8 +219,8 @@
 }
 
 .order-totals-final {
-    font-size: 20px;
-    font-weight: 800;
+    font-size: 16px;
+    font-weight: 700;
     color: #09090b;
 }
 

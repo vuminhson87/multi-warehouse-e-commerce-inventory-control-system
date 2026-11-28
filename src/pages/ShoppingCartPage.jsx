@@ -69,71 +69,89 @@ function ShoppingCartPage() {
                     <div className="cart-layout">
                         <div className="cart-items">
                             {cartItems.map((item) => (
-                                <div key={item.id} style={{ marginBottom: '20px' }}>
-                                    <h2>
-                                        {item.name}
-                                        {item.isDiscontinued && (
-                                            <span
-                                                style={{
-                                                    color: '#dc2626',
-                                                    fontSize: '0.85rem',
-                                                    marginLeft: '10px',
-                                                }}
-                                            >
-                                                [Đã ngừng kinh doanh]
+                                <div key={item.id} className="cart-item-card">
+                                    <div className="cart-item-thumb">
+                                        {item.imageUrl ? (
+                                            <img src={item.imageUrl} alt={item.name} />
+                                        ) : (
+                                            <span className="cart-item-thumb-placeholder">Ảnh SP</span>
+                                        )}
+                                    </div>
+
+                                    <div className="cart-item-info">
+                                        {item.category && (
+                                            <span className="cart-item-category">
+                                                {item.category}
                                             </span>
                                         )}
-                                        {!item.isDiscontinued && item.isOutOfStock && (
-                                            <span
-                                                style={{
-                                                    color: '#b45309',
-                                                    fontSize: '0.85rem',
-                                                    marginLeft: '10px',
-                                                }}
-                                            >
-                                                [Hiện đã hết hàng]
-                                            </span>
-                                        )}
-                                        {!item.isDiscontinued &&
-                                            !item.isOutOfStock &&
-                                            item.isInsufficientStock && (
-                                                <span
-                                                    style={{
-                                                        color: '#b45309',
-                                                        fontSize: '0.85rem',
-                                                        marginLeft: '10px',
-                                                    }}
-                                                >
-                                                    [Tồn khả dụng tại một kho chỉ còn {item.availableStock}]
+                                        <h2>
+                                            {item.name}
+                                            {item.isDiscontinued && (
+                                                <span className="cart-item-badge cart-item-badge--danger">
+                                                    [Đã ngừng kinh doanh]
                                                 </span>
                                             )}
-                                    </h2>
+                                            {!item.isDiscontinued && item.isOutOfStock && (
+                                                <span className="cart-item-badge cart-item-badge--warn">
+                                                    [Hiện đã hết hàng]
+                                                </span>
+                                            )}
+                                            {!item.isDiscontinued &&
+                                                !item.isOutOfStock &&
+                                                item.isInsufficientStock && (
+                                                    <span className="cart-item-badge cart-item-badge--warn">
+                                                        [Tồn khả dụng tại một kho chỉ còn {item.availableStock}]
+                                                    </span>
+                                                )}
+                                        </h2>
 
-                                    <p>
-                                        Giá: {item.price.toLocaleString('vi-VN')} VNĐ
-                                    </p>
+                                        <p className="cart-item-unit-price">
+                                            Đơn giá: {item.price.toLocaleString('vi-VN')} VNĐ
+                                        </p>
+                                    </div>
 
-                                    <div>
-                                        <button onClick={() => decreaseQuantity(item.id)}>
-                                            -
-                                        </button>
+                                    <div className="cart-item-actions">
+                                        <span className="cart-item-subtotal">
+                                            {(item.price * item.quantity).toLocaleString('vi-VN')} VNĐ
+                                        </span>
 
-                                        <span> Số lượng: {item.quantity} </span>
+                                        <div className="cart-item-controls">
+                                            <div className="cart-qty-stepper">
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Giảm số lượng ${item.name}`}
+                                                    onClick={() => decreaseQuantity(item.id)}
+                                                >
+                                                    -
+                                                </button>
 
-                                        <button
-                                            disabled={
-                                                item.isDiscontinued ||
-                                                stockLoading ||
-                                                Boolean(stockError) ||
-                                                item.quantity >= 100
-                                            }
-                                            onClick={() => increaseQuantity(item.id)}
-                                        >
-                                            +
-                                        </button>
-                                        <button onClick={() => removeFromCart(item.id)}>
-                                            Xóa
-                                        </button>
+                                                <span className="cart-qty-value">
+                                                    {item.quantity}
+                                                </span>
+
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Tăng số lượng ${item.name}`}
+                                                    disabled={
+                                                        item.isDiscontinued ||
+                                                        stockLoading ||
+                                                        Boolean(stockError) ||
+                                                        item.quantity >= 100
+                                                    }
+                                                    onClick={() => increaseQuantity(item.id)}
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                className="cart-item-remove"
+                                                onClick={() => removeFromCart(item.id)}
+                                            >
+                                                Xóa
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             ))}
@@ -179,23 +197,9 @@ function ShoppingCartPage() {
                             )}
 
                             {fulfillmentWarehouse && (
-                                <div
-                                    style={{
-                                        background: '#f0fdf4',
-                                        border: '1px solid #86efac',
-                                        padding: '12px 16px',
-                                        borderRadius: '6px',
-                                        margin: '15px 0',
-                                    }}
-                                >
-                                    <p
-                                        style={{
-                                            color: '#166534',
-                                            margin: 0,
-                                            fontWeight: '500',
-                                        }}
-                                    >
-                                        ✓ Dự kiến kho xuất hàng:{' '}
+                                <div className="cart-summary-fulfillment">
+                                    <p>
+                                        Dự kiến kho xuất hàng:{' '}
                                         <strong>{fulfillmentWarehouse.name}</strong>{' '}
                                         (toàn bộ đơn hàng được giao từ một kho)
                                     </p>

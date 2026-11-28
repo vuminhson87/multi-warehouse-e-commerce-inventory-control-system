@@ -50,6 +50,7 @@ function CheckoutPage() {
     const navigate = useNavigate()
 
     const [submitting, setSubmitting] = useState(false)
+    const [submitError, setSubmitError] = useState('')
     const [vouchers, setVouchers] = useState([])
     const [selectedVoucherCode, setSelectedVoucherCode] = useState(
         () => location.state?.voucherCode || ''
@@ -155,16 +156,17 @@ function CheckoutPage() {
     // Xử lý xác nhận đặt hàng (UC04: SR-ORD-01..03, BR-01, BR-02)
     const handleConfirmOrder = async () => {
         if (submitting || cartItems.length === 0) return
+        setSubmitError('')
         if (!token || !currentUser?.id) {
-            alert('Vui lòng đăng nhập lại.')
+            setSubmitError('Vui lòng đăng nhập lại.')
             return
         }
         if (hasDiscontinuedItems) {
-            alert('Giỏ hàng có sản phẩm đã ngừng kinh doanh.')
+            setSubmitError('Giỏ hàng có sản phẩm đã ngừng kinh doanh.')
             return
         }
         if (stockLoading || stockError || hasInsufficientStockItems || isOrderUnfulfillable) {
-            alert('Tồn kho hiện tại không đáp ứng toàn bộ giỏ hàng từ một kho. Vui lòng quay lại giỏ hàng để kiểm tra.')
+            setSubmitError('Tồn kho hiện tại không đáp ứng toàn bộ giỏ hàng từ một kho. Vui lòng quay lại giỏ hàng để kiểm tra.')
             return
         }
 
@@ -206,9 +208,9 @@ function CheckoutPage() {
         } catch (error) {
             console.error('Checkout failed:', error.code ?? error.message)
             if (error.code === 'REQUEST_OUTCOME_UNKNOWN' || error.status === 503) {
-                alert('Chưa xác định kết quả tạo đơn. Không nhấn liên tục; kiểm tra lịch sử đơn hoặc thử lại với cùng yêu cầu.')
+                setSubmitError('Chưa xác định kết quả tạo đơn. Không nhấn liên tục; kiểm tra lịch sử đơn hoặc thử lại với cùng yêu cầu.')
             } else {
-                alert(error.message || 'Không thể tạo đơn hàng.')
+                setSubmitError(error.message || 'Không thể tạo đơn hàng.')
             }
         } finally {
             setSubmitting(false)
@@ -279,7 +281,7 @@ function CheckoutPage() {
                                     <span>Tổng sản phẩm: {cartItems.reduce((sum, i) => sum + i.quantity, 0)}</span>
                                     {!stockLoading && !stockError && fulfillmentWarehouse && (
                                         <span className="checkout-warehouse-pill">
-                                            ✓ Xuất từ: {fulfillmentWarehouse.name}
+                                            Xuất từ: {fulfillmentWarehouse.name}
                                         </span>
                                     )}
                                     {stockLoading && <span role="status">Đang kiểm tra kho xuất...</span>}
@@ -493,6 +495,16 @@ function CheckoutPage() {
                                         {finalPrice.toLocaleString('vi-VN')} VNĐ
                                     </span>
                                 </div>
+
+                                {submitError && (
+                                    <div
+                                        className="checkout-alert checkout-alert--danger"
+                                        role="alert"
+                                        style={{ marginTop: 0, marginBottom: 14 }}
+                                    >
+                                        {submitError}
+                                    </div>
+                                )}
 
                                 <button
                                     type="button"

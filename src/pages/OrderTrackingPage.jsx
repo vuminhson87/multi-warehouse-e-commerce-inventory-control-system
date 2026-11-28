@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCustomerOrder } from '../hooks/useCustomerOrder.js'
@@ -13,6 +13,7 @@ import {
     formatCurrency,
     formatDateTime,
 } from '../constants/order'
+import './OrderTrackingPage.css'
 
 const PROGRESS_STEPS = [
     { key: OrderStatus.PENDING_PAYMENT, label: 'Chờ thanh toán' },
@@ -28,13 +29,26 @@ function OrderTrackingPage() {
     const [feedback, setFeedback] = useState(null)
     const [busy, setBusy] = useState(false)
     const [needsReconciliation, setNeedsReconciliation] = useState(false)
+    const [confirmModal, setConfirmModal] = useState(null)
+
+    useEffect(() => {
+        if (!confirmModal) return undefined
+        const previousOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        const onKeyDown = (event) => {
+            if (event.key === 'Escape' && !busy) {
+                setConfirmModal(null)
+            }
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => {
+            window.removeEventListener('keydown', onKeyDown)
+            document.body.style.overflow = previousOverflow
+        }
+    }, [confirmModal, busy])
 
     if (authLoading) {
-        return (
-            <div style={{ maxWidth: '860px', margin: '40px auto', padding: '24px' }}>
-                Đang kiểm tra phiên...
-            </div>
-        )
+        return <div className="order-tracking-state">Đang kiểm tra phiên...</div>
     }
 
     if (!currentUser) {
@@ -43,64 +57,40 @@ function OrderTrackingPage() {
 
     if (currentUser.role !== 'CUSTOMER') {
         return (
-            <>
-                <div style={{ maxWidth: '860px', margin: '40px auto', padding: '20px' }}>
-                    <h1>Không có quyền truy cập</h1>
-                    <p>Chức năng theo dõi đơn hàng chỉ dành cho khách hàng.</p>
-                </div>
-            </>
-        )
-    }
-
-    if (loading) {
-        return (
-            <div style={{ maxWidth: '860px', margin: '40px auto', padding: '24px' }}>
-                Đang tải chi tiết đơn hàng...
+            <div className="order-tracking-state">
+                <h1 style={{ marginTop: 0 }}>Không có quyền truy cập</h1>
+                <p style={{ marginBottom: 0, color: '#52525b' }}>
+                    Chức năng theo dõi đơn hàng chỉ dành cho khách hàng.
+                </p>
             </div>
         )
     }
 
+    if (loading) {
+        return <div className="order-tracking-state">Đang tải chi tiết đơn hàng...</div>
+    }
+
     if (error || !order) {
         return (
-            <>
-                <div
-                    role="alert"
-                    style={{
-                        maxWidth: '860px',
-                        margin: '40px auto',
-                        padding: '24px',
-                        background: '#ffffff',
-                        borderRadius: '8px',
-                        border: '1px solid #fca5a5',
-                    }}
+            <div className="order-tracking-state order-tracking-state--error" role="alert">
+                <h1 style={{ color: '#991b1b', marginTop: 0, fontSize: 20 }}>
+                    {error?.status === 403
+                        ? 'Từ chối truy cập đơn hàng'
+                        : 'Không tìm thấy đơn hàng'}
+                </h1>
+                <p style={{ color: '#7f1d1d', fontSize: 14 }}>
+                    {error?.status === 404
+                        ? 'Không tìm thấy đơn hàng hoặc bạn không có quyền xem đơn hàng này.'
+                        : error?.message || 'Không tìm thấy thông tin đơn hàng.'}
+                </p>
+                <Link
+                    to="/orders"
+                    className="order-tracking-btn order-tracking-btn--primary"
+                    style={{ marginTop: 8 }}
                 >
-                    <h1 style={{ color: '#991b1b', marginTop: 0 }}>
-                        {error?.status === 403
-                            ? 'Từ chối truy cập đơn hàng'
-                            : 'Không tìm thấy đơn hàng'}
-                    </h1>
-                    <p style={{ color: '#7f1d1d' }}>
-                        {error?.status === 404
-                            ? 'Không tìm thấy đơn hàng hoặc bạn không có quyền xem đơn hàng này.'
-                            : error?.message || 'Không tìm thấy thông tin đơn hàng.'}
-                    </p>
-                    <Link
-                        to="/orders"
-                        style={{
-                            display: 'inline-block',
-                            marginTop: '12px',
-                            background: '#2563eb',
-                            color: '#ffffff',
-                            padding: '10px 18px',
-                            borderRadius: '6px',
-                            textDecoration: 'none',
-                            fontWeight: '500',
-                        }}
-                    >
-                        Quay về lịch sử đơn hàng của tôi
-                    </Link>
-                </div>
-            </>
+                    Quay về lịch sử đơn hàng của tôi
+                </Link>
+            </div>
         )
     }
 
@@ -117,21 +107,31 @@ function OrderTrackingPage() {
     )
 
     // Xử lý hủy đơn hàng (UC11: SR-CAN-01..04, BR-05, BR-06)
-    const handleCancelOrder = async () => {
+    const handleCancelOrder = () => {
         if (!order?.canCancel || busy || needsReconciliation || order.paymentInProgress) return
         const confirmMsg = order.status === OrderStatus.PAID
             ? `Hủy đơn #${order.id} đã thanh toán? Hàng sẽ hoàn về ${order.fulfillmentWarehouseName}.`
             : `Hủy đơn #${order.id} đang chờ thanh toán? Hàng giữ sẽ được giải phóng.`
-        if (!window.confirm(confirmMsg)) return
+        setConfirmModal({
+            type: 'cancel',
+            title: 'Xác nhận hủy đơn hàng',
+            message: confirmMsg,
+            confirmLabel: 'Hủy đơn hàng',
+        })
+    }
 
+    const executeCancelOrder = async () => {
+        if (!order?.canCancel || busy || needsReconciliation || order.paymentInProgress) return
         const scope = `cancel:${currentUser.id}:${order.id}`
         setBusy(true)
         try {
             await cancelOrderApi(token, order.id, acquireActionKey(scope))
             clearActionKey(scope)
+            setConfirmModal(null)
             setFeedback({ ok: true, isWarning: false, message: 'Đã hủy đơn hàng.' })
             reload()
         } catch (err) {
+            setConfirmModal(null)
             const unknown = err.status === 503 || err.code === 'REQUEST_OUTCOME_UNKNOWN'
             if (unknown) setNeedsReconciliation(true)
             setFeedback({
@@ -147,17 +147,23 @@ function OrderTrackingPage() {
         }
     }
 
-    const handleConfirmReceipt = async () => {
+    const handleConfirmReceipt = () => {
         if (!canConfirmReceipt) return
-        const confirmed = window.confirm(
-            `Xác nhận bạn đã nhận đơn hàng #${order.id}? Sau khi xác nhận, đơn sẽ chuyển sang Hoàn tất.`
-        )
-        if (!confirmed) return
+        setConfirmModal({
+            type: 'receipt',
+            title: 'Xác nhận đã nhận hàng',
+            message: `Xác nhận bạn đã nhận đơn hàng #${order.id}? Sau khi xác nhận, đơn sẽ chuyển sang Hoàn tất.`,
+            confirmLabel: 'Xác nhận',
+        })
+    }
 
+    const executeConfirmReceipt = async () => {
+        if (!canConfirmReceipt) return
         setBusy(true)
         setFeedback(null)
         try {
             await confirmOrderReceivedApi(token, order.id)
+            setConfirmModal(null)
             setFeedback({
                 ok: true,
                 isWarning: false,
@@ -165,6 +171,7 @@ function OrderTrackingPage() {
             })
             reload()
         } catch (err) {
+            setConfirmModal(null)
             setFeedback({
                 ok: false,
                 isWarning: err.status === 503 || err.isNetworkError,
@@ -178,264 +185,157 @@ function OrderTrackingPage() {
         }
     }
 
-    return (
-        <>
-            <div
-                style={{
-                    maxWidth: '900px',
-                    margin: '30px auto',
-                    padding: '24px',
-                    background: '#ffffff',
-                    borderRadius: '8px',
-                    boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
-                }}
-            >
-                <div
-                    style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                        marginBottom: '20px',
-                    }}
-                >
-                    <div>
-                        <Link
-                            to="/orders"
-                            style={{
-                                color: '#2563eb',
-                                textDecoration: 'none',
-                                fontSize: '13px',
-                                fontWeight: 500,
-                            }}
-                        >
-                            ← Quay lại lịch sử mua hàng
-                        </Link>
-                        <h1 style={{ margin: '6px 0 4px 0', fontSize: '24px', fontWeight: 700, color: '#0f172a' }}>
-                            Chi tiết & Theo dõi đơn hàng: {order.id}
-                        </h1>
-                        <p style={{ margin: 0, color: '#64748b', fontSize: '13px' }}>
-                            Ngày đặt: {formatDateTime(order.createdAt)} | Cập nhật
-                            lần cuối: {formatDateTime(order.updatedAt)}
-                        </p>
-                    </div>
+    const isCompleted = order.status === OrderStatus.COMPLETED
 
-                    <span
-                        style={{
-                            background: isPaid
-                                ? '#dcfce7'
-                                : isCancelled
-                                  ? '#fee2e2'
-                                  : '#fef3c7',
-                            color: isPaid
-                                ? '#166534'
-                                : isCancelled
-                                  ? '#991b1b'
-                                  : '#92400e',
-                            padding: '6px 14px',
-                            borderRadius: '999px',
-                            fontWeight: 600,
-                            fontSize: '13px',
-                        }}
-                    >
-                        {getOrderStatusLabel(order.status)}
-                    </span>
+    return (
+        <div className="order-tracking-page">
+            <div className="order-tracking-container">
+                <div>
+                    <Link to="/orders" className="order-tracking-back">
+                        ← Quay lại lịch sử mua hàng
+                    </Link>
+
+                    <div className="order-tracking-header">
+                        <div>
+                            <h1>Chi tiết &amp; Theo dõi đơn hàng #{order.id}</h1>
+                            <p className="order-tracking-sub">
+                                Ngày đặt: <strong>{formatDateTime(order.createdAt)}</strong> • Cập nhật lần cuối:{' '}
+                                <strong>{formatDateTime(order.updatedAt)}</strong>
+                            </p>
+                        </div>
+
+                        <span
+                            className={`order-tracking-status-pill ${
+                                isPaid || isCompleted
+                                    ? 'order-tracking-status-pill--paid'
+                                    : isCancelled
+                                      ? 'order-tracking-status-pill--cancelled'
+                                      : 'order-tracking-status-pill--pending'
+                            }`}
+                        >
+                            {getOrderStatusLabel(order.status)}
+                        </span>
+                    </div>
                 </div>
 
                 {feedback && (
                     <div
                         role="alert"
-                        style={{
-                            background: feedback.ok
-                                ? '#f0fdf4'
+                        className={`order-tracking-feedback ${
+                            feedback.ok
+                                ? 'order-tracking-feedback--ok'
                                 : feedback.isWarning
-                                  ? '#fffbeb'
-                                  : '#fef2f2',
-                            border: `1px solid ${
-                                feedback.ok
-                                    ? '#86efac'
-                                    : feedback.isWarning
-                                      ? '#fcd34d'
-                                      : '#fca5a5'
-                            }`,
-                            color: feedback.ok
-                                ? '#166534'
-                                : feedback.isWarning
-                                  ? '#92400e'
-                                  : '#991b1b',
-                            padding: '12px 16px',
-                            borderRadius: '6px',
-                            marginBottom: '20px',
-                            fontWeight: '500',
-                        }}
+                                  ? 'order-tracking-feedback--warn'
+                                  : 'order-tracking-feedback--err'
+                        }`}
                     >
                         {feedback.message}
                     </div>
                 )}
 
-                {/* Thanh tiến trình trạng thái đơn hàng (State Machine BR-11) */}
-                {order.shippingAddress && (
-                    <div
-                        style={{
-                            background: '#ffffff',
-                            border: '1px solid #e2e8f0',
-                            padding: '16px 20px',
-                            borderRadius: '8px',
-                            marginBottom: '20px',
-                            color: '#334155',
-                        }}
-                    >
-                        <h2 style={{ fontSize: '16px', fontWeight: 600, marginTop: 0, marginBottom: '10px', color: '#0f172a' }}>
-                            Thông tin giao hàng
-                        </h2>
-                        <p style={{ margin: '6px 0', fontSize: '14px', color: '#334155' }}>
-                            <strong style={{ color: '#0f172a', fontWeight: 600 }}>Người nhận:</strong> {order.shippingAddress.fullName} — {order.shippingAddress.phone}
-                        </p>
-                        <p style={{ margin: '6px 0', fontSize: '14px', color: '#334155' }}>
-                            <strong style={{ color: '#0f172a', fontWeight: 600 }}>Địa chỉ:</strong> {order.shippingAddress.addressLine}, {order.shippingAddress.province}
-                        </p>
-                        {order.shippingAddress.note && (
-                            <p style={{ margin: '6px 0 0', fontSize: '14px', color: '#334155' }}>
-                                <strong style={{ color: '#0f172a', fontWeight: 600 }}>Ghi chú:</strong> {order.shippingAddress.note}
-                            </p>
-                        )}
-                    </div>
-                )}
-
                 {isCancelled ? (
-                    <div
-                        style={{
-                            background: '#fef2f2',
-                            border: '1px solid #fca5a5',
-                            padding: '14px 18px',
-                            borderRadius: '8px',
-                            marginBottom: '20px',
-                            color: '#991b1b',
-                        }}
-                    >
+                    <div className="order-tracking-feedback order-tracking-feedback--err">
                         <strong>Đơn hàng đã bị hủy</strong> vào lúc{' '}
                         {formatDateTime(order.cancelledAt)}. Tồn kho tại{' '}
-                        <strong>{order.fulfillmentWarehouseName}</strong> đã được
-                        cập nhật hoàn trả đúng quy định.
+                        <strong>{order.fulfillmentWarehouseName}</strong> đã được cập nhật hoàn trả đúng quy định.
                     </div>
                 ) : (
-                    <div
-                        style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(4, 1fr)',
-                            gap: '8px',
-                            marginBottom: '24px',
-                        }}
-                    >
+                    <div className="order-tracking-steps">
                         {PROGRESS_STEPS.map((step, index) => {
-                            const isActive = index <= currentStepIndex
+                            const isCurrent = index === currentStepIndex
+                            const isDone = index < currentStepIndex
                             return (
                                 <div
                                     key={step.key}
-                                    style={{
-                                        padding: '10px 12px',
-                                        borderRadius: '6px',
-                                        textAlign: 'center',
-                                        background: isActive
-                                            ? '#eff6ff'
-                                            : '#f8fafc',
-                                        border: `2px solid ${
-                                            isActive ? '#2563eb' : '#e2e8f0'
-                                        }`,
-                                        color: isActive ? '#1e40af' : '#94a3b8',
-                                        fontWeight: isActive ? 600 : 400,
-                                        fontSize: '13px',
-                                    }}
+                                    className={`order-tracking-step${
+                                        isCurrent
+                                            ? ' order-tracking-step--current'
+                                            : isDone
+                                              ? ' order-tracking-step--done'
+                                              : ''
+                                    }`}
                                 >
-                                    <div>Bước {index + 1}</div>
-                                    <div>{step.label}</div>
+                                    <span className="order-tracking-step-num">Bước {index + 1}</span>
+                                    <span className="order-tracking-step-label">{step.label}</span>
                                 </div>
                             )
                         })}
                     </div>
                 )}
 
-                {/* Thông tin kho xuất hàng và giữ chỗ */}
-                <div
-                    style={{
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        padding: '16px 20px',
-                        borderRadius: '8px',
-                        marginBottom: '20px',
-                    }}
-                >
-                    <h2 style={{ fontSize: '16px', fontWeight: 600, marginTop: 0, marginBottom: '10px', color: '#0f172a' }}>
-                        Thông tin kho xử lý đơn hàng
-                    </h2>
-                    <p style={{ margin: '6px 0', fontSize: '14px', color: '#334155' }}>
-                        <strong style={{ color: '#0f172a', fontWeight: 600 }}>Kho thực hiện đơn:</strong>{' '}
-                        {order.fulfillmentWarehouseName}
-                    </p>
-                    <p style={{ margin: '6px 0', fontSize: '14px', color: '#334155' }}>
-                        <strong style={{ color: '#0f172a', fontWeight: 600 }}>Khách hàng:</strong>{' '}
-                        {order.customerUsername}
-                    </p>
-                    <p style={{ margin: '6px 0 0', fontSize: '14px', color: '#334155' }}>
-                        <strong style={{ color: '#0f172a', fontWeight: 600 }}>Trạng thái tồn kho của đơn:</strong>{' '}
-                        {isPaid
-                            ? `Đã xuất kho cho đơn hàng tại ${order.fulfillmentWarehouseName}.`
-                            : isCancelled
-                              ? `Đã giải phóng/hoàn trả tồn kho về ${order.fulfillmentWarehouseName}.`
-                              : order.reservationActive
-                                ? `Đang giữ đủ toàn bộ sản phẩm tại ${order.fulfillmentWarehouseName}.`
-                                : 'Hàng giữ đã được giải phóng sau lần thanh toán chưa hoàn tất. Khi thử lại thanh toán sẽ kiểm tra và giữ hàng lại.'}
-                    </p>
-                </div>
+                <section className="order-tracking-card">
+                    <h2 className="order-tracking-card-title">Thông tin đơn hàng &amp; Giao nhận</h2>
+                    <div className="order-tracking-info-grid">
+                        {order.shippingAddress && (
+                            <>
+                                <div className="order-tracking-info-item">
+                                    <span className="order-tracking-info-label">Người nhận</span>
+                                    <span className="order-tracking-info-val">
+                                        {order.shippingAddress.fullName} — {order.shippingAddress.phone}
+                                    </span>
+                                </div>
+                                <div className="order-tracking-info-item">
+                                    <span className="order-tracking-info-label">Địa chỉ giao hàng</span>
+                                    <span className="order-tracking-info-val">
+                                        {order.shippingAddress.addressLine}, {order.shippingAddress.province}
+                                    </span>
+                                </div>
+                            </>
+                        )}
 
-                {/* Chi tiết tiến độ giao / nhận hàng */}
-                <div
-                    style={{
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        padding: '16px 20px',
-                        borderRadius: '8px',
-                        marginBottom: '20px',
-                    }}
-                >
-                    <h2 style={{ fontSize: '16px', fontWeight: 600, marginTop: 0, marginBottom: '12px', color: '#0f172a' }}>
-                        Tiến độ giao / nhận hàng chi tiết
-                    </h2>
+                        <div className="order-tracking-info-item">
+                            <span className="order-tracking-info-label">Kho thực hiện đơn</span>
+                            <span className="order-tracking-info-val">{order.fulfillmentWarehouseName}</span>
+                        </div>
+
+                        <div className="order-tracking-info-item">
+                            <span className="order-tracking-info-label">Trạng thái tồn kho</span>
+                            <span className="order-tracking-info-val">
+                                {isPaid || isProcessing || isCompleted
+                                    ? `Đã xuất / giữ đủ hàng tại ${order.fulfillmentWarehouseName}.`
+                                    : isCancelled
+                                      ? `Đã giải phóng/hoàn trả tồn kho về ${order.fulfillmentWarehouseName}.`
+                                      : order.reservationActive
+                                        ? `Đang giữ đủ toàn bộ sản phẩm tại ${order.fulfillmentWarehouseName}.`
+                                        : 'Hàng giữ đã được giải phóng sau lần thanh toán chưa hoàn tất. Khi thử lại thanh toán sẽ kiểm tra và giữ hàng lại.'}
+                            </span>
+                        </div>
+
+                        {order.shippingAddress?.note && (
+                            <div className="order-tracking-info-item order-tracking-info-item--full">
+                                <span className="order-tracking-info-label">Ghi chú giao hàng</span>
+                                <span className="order-tracking-info-val" style={{ fontWeight: 400, color: '#52525b' }}>
+                                    {order.shippingAddress.note}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                <section className="order-tracking-card">
+                    <h2 className="order-tracking-card-title">Tiến độ giao / nhận hàng chi tiết</h2>
                     {order.trackingEvents?.length > 0 ? (
-                        <ol
-                            style={{
-                                listStyle: 'none',
-                                margin: 0,
-                                padding: 0,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: '12px',
-                            }}
-                        >
+                        <ol className="order-tracking-timeline">
                             {[...order.trackingEvents].reverse().map((event, idx) => (
                                 <li
                                     key={event.id ?? `${event.stage}-${idx}`}
-                                    style={{
-                                        borderLeft: `3px solid ${idx === 0 ? '#2563eb' : '#cbd5e1'}`,
-                                        paddingLeft: '12px',
-                                    }}
+                                    className={`order-tracking-event${
+                                        idx === 0 ? ' order-tracking-event--latest' : ''
+                                    }`}
                                 >
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '14px' }}>
-                                        <strong style={{ color: idx === 0 ? '#1e40af' : '#0f172a', fontWeight: 600 }}>
+                                    <div className="order-tracking-event-head">
+                                        <span className="order-tracking-event-title">
                                             {getDeliveryStageLabel(event.stage)}
-                                        </strong>
-                                        <span style={{ color: '#64748b', fontSize: '13px' }}>
+                                        </span>
+                                        <span className="order-tracking-event-time">
                                             {formatDateTime(event.createdAt)}
                                         </span>
                                     </div>
                                     {event.note && (
-                                        <p style={{ margin: '4px 0 0', color: '#334155', fontSize: '14px' }}>
-                                            {event.note}
-                                        </p>
+                                        <p className="order-tracking-event-note">{event.note}</p>
                                     )}
                                     {(event.location || event.trackingCode) && (
-                                        <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '13px' }}>
+                                        <p className="order-tracking-event-meta">
                                             {event.location ? `Địa điểm: ${event.location}` : ''}
                                             {event.location && event.trackingCode ? ' · ' : ''}
                                             {event.trackingCode ? `Mã vận đơn: ${event.trackingCode}` : ''}
@@ -445,151 +345,57 @@ function OrderTrackingPage() {
                             ))}
                         </ol>
                     ) : (
-                        <p style={{ margin: 0, color: '#64748b', fontSize: '14px' }}>
+                        <p className="order-tracking-empty-text">
                             {isCancelled
                                 ? 'Đơn hàng đã hủy trước khi chuyển sang giai đoạn giao nhận.'
                                 : 'Chưa có cập nhật vận chuyển chi tiết. Tiến độ sẽ hiển thị sau khi kho bắt đầu xử lý đơn hàng.'}
                         </p>
                     )}
-                </div>
+                </section>
 
-                {/* Khu vực nhắc thanh toán một luồng duy nhất — điều hướng về /order-result/:id */}
                 {isPendingPayment && (
-                    <div
-                        style={{
-                            background: '#ffffff',
-                            border: '1px solid #e4e4e7',
-                            padding: '18px 20px',
-                            borderRadius: '10px',
-                            marginBottom: '20px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            flexWrap: 'wrap',
-                            gap: '14px',
-                        }}
-                    >
-                        <div style={{ flex: '1 1 280px' }}>
-                            <h2
-                                style={{
-                                    fontSize: '15.5px',
-                                    fontWeight: 700,
-                                    marginTop: 0,
-                                    marginBottom: '6px',
-                                    color: '#09090b',
-                                }}
-                            >
-                                Đơn hàng đang chờ thanh toán
-                            </h2>
-                            <p style={{ margin: 0, color: '#52525b', fontSize: '13.5px', lineHeight: 1.5 }}>
+                    <section className="order-tracking-card order-tracking-card--muted order-tracking-action-bar">
+                        <div className="order-tracking-action-info">
+                            <h2>Đơn hàng đang chờ thanh toán</h2>
+                            <p className="order-tracking-action-desc">
                                 {isReconciling
                                     ? 'Đơn hàng đang có giao dịch chờ đối soát kết quả. Vui lòng kiểm tra lại sau giây lát.'
-                                    : 'Vui lòng quay lại màn hình thanh toán để quét mã QR hoặc chọn phương thức thanh toán hoàn tất đơn hàng.'}
+                                    : 'Vui lòng quay lại màn hình thanh toán để quét mã QR hoặc hoàn tất đơn hàng.'}
                             </p>
                         </div>
 
                         {!isReconciling && (
                             <Link
                                 to={`/order-result/${order.id}`}
-                                style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    background: '#09090b',
-                                    color: '#ffffff',
-                                    padding: '10px 20px',
-                                    borderRadius: '9999px',
-                                    fontWeight: 700,
-                                    fontSize: '13px',
-                                    textDecoration: 'none',
-                                    whiteSpace: 'nowrap',
-                                }}
+                                className="order-tracking-btn order-tracking-btn--primary"
                             >
                                 Quay lại trang thanh toán →
                             </Link>
                         )}
-                    </div>
+                    </section>
                 )}
 
-                {/* Bảng danh sách mặt hàng trong đơn */}
-                <div
-                    style={{
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        padding: '16px 20px',
-                        borderRadius: '8px',
-                        marginBottom: '20px',
-                    }}
-                >
-                    <h2 style={{ fontSize: '16px', fontWeight: 600, marginTop: 0, marginBottom: '12px', color: '#0f172a' }}>
-                        Danh sách sản phẩm trong đơn
-                    </h2>
-                    <div
-                        style={{
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '6px',
-                            overflow: 'hidden',
-                        }}
-                    >
-                        <table
-                            style={{
-                                width: '100%',
-                                borderCollapse: 'collapse',
-                                textAlign: 'left',
-                                fontSize: '14px',
-                                color: '#334155',
-                            }}
-                        >
+                <section className="order-tracking-card">
+                    <h2 className="order-tracking-card-title">Danh sách sản phẩm trong đơn</h2>
+                    <div className="order-tracking-table-wrap">
+                        <table className="order-tracking-table">
                             <thead>
-                                <tr
-                                    style={{
-                                        background: '#f8fafc',
-                                        borderBottom: '1px solid #e2e8f0',
-                                        color: '#475569',
-                                        fontSize: '13px',
-                                    }}
-                                >
-                                    <th style={{ padding: '8px 12px', fontWeight: 600 }}>Mã SP</th>
-                                    <th style={{ padding: '8px 12px', fontWeight: 600 }}>
-                                        Tên sản phẩm
-                                    </th>
-                                    <th style={{ padding: '8px 12px', fontWeight: 600, textAlign: 'right' }}>
-                                        Đơn giá lúc đặt
-                                    </th>
-                                    <th style={{ padding: '8px 12px', fontWeight: 600, textAlign: 'right' }}>
-                                        Số lượng
-                                    </th>
-                                    <th style={{ padding: '8px 12px', fontWeight: 600, textAlign: 'right' }}>
-                                        Thành tiền
-                                    </th>
+                                <tr>
+                                    <th>Mã SP</th>
+                                    <th>Tên sản phẩm</th>
+                                    <th className="num">Đơn giá lúc đặt</th>
+                                    <th className="num">Số lượng</th>
+                                    <th className="num">Thành tiền</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {order.items.map((item) => (
-                                    <tr
-                                        key={item.productId}
-                                        style={{ borderBottom: '1px solid #f1f5f9' }}
-                                    >
-                                        <td style={{ padding: '8px 12px', color: '#64748b' }}>
-                                            #{item.productId}
-                                        </td>
-                                        <td style={{ padding: '8px 12px', fontWeight: 500, color: '#0f172a' }}>
-                                            {item.productNameSnapshot}
-                                        </td>
-                                        <td style={{ padding: '8px 12px', textAlign: 'right' }}>
-                                            {formatCurrency(item.unitPriceSnapshot)}
-                                        </td>
-                                        <td style={{ padding: '8px 12px', textAlign: 'right' }}>
-                                            {item.quantity}
-                                        </td>
-                                        <td
-                                            style={{
-                                                padding: '8px 12px',
-                                                textAlign: 'right',
-                                                fontWeight: 600,
-                                                color: '#0f172a',
-                                            }}
-                                        >
+                                    <tr key={item.productId}>
+                                        <td style={{ color: '#71717a' }}>#{item.productId}</td>
+                                        <td style={{ fontWeight: 600 }}>{item.productNameSnapshot}</td>
+                                        <td className="num">{formatCurrency(item.unitPriceSnapshot)}</td>
+                                        <td className="num">{item.quantity}</td>
+                                        <td className="num" style={{ fontWeight: 600 }}>
                                             {formatCurrency(item.lineTotal)}
                                         </td>
                                     </tr>
@@ -598,204 +404,163 @@ function OrderTrackingPage() {
                         </table>
                     </div>
 
-                    <div
-                        style={{
-                            textAlign: 'right',
-                            marginTop: '12px',
-                            paddingTop: '12px',
-                            borderTop: '1px solid #e2e8f0',
-                        }}
-                    >
+                    <div className="order-tracking-table-foot">
                         {order.voucherCode && Number(order.discountAmount) > 0 && (
-                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#15803d', marginBottom: '4px' }}>
+                            <div className="order-tracking-discount">
                                 Đã áp dụng mã {order.voucherCode}: -{formatCurrency(order.discountAmount)}
                             </div>
                         )}
-                        <div style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                        <div className="order-tracking-total">
                             Tổng cộng: {formatCurrency(order.totalAmount)}
                         </div>
                     </div>
-                </div>
+                </section>
 
-                {/* Lịch sử các lần thanh toán */}
                 {order.paymentAttempts?.length > 0 && (
-                    <div
-                        style={{
-                            background: '#ffffff',
-                            border: '1px solid #e2e8f0',
-                            padding: '16px 20px',
-                            borderRadius: '8px',
-                            marginBottom: '20px',
-                        }}
-                    >
-                        <h2 style={{ fontSize: '16px', fontWeight: 600, marginTop: 0, marginBottom: '12px', color: '#0f172a' }}>
+                    <section className="order-tracking-card">
+                        <h2 className="order-tracking-card-title">
                             Lịch sử các lần thanh toán ({order.paymentAttempts.length})
                         </h2>
-                        <div
-                            style={{
-                                border: '1px solid #e2e8f0',
-                                borderRadius: '6px',
-                                overflow: 'hidden',
-                            }}
-                        >
-                            <table
-                                style={{
-                                    width: '100%',
-                                    borderCollapse: 'collapse',
-                                    textAlign: 'left',
-                                    fontSize: '14px',
-                                    color: '#334155',
-                                }}
-                            >
+                        <div className="order-tracking-table-wrap">
+                            <table className="order-tracking-table">
                                 <thead>
-                                    <tr
-                                        style={{
-                                            background: '#f8fafc',
-                                            borderBottom: '1px solid #e2e8f0',
-                                            color: '#475569',
-                                            fontSize: '13px',
-                                        }}
-                                    >
-                                        <th style={{ padding: '8px 12px', fontWeight: 600 }}>Lần</th>
-                                        <th style={{ padding: '8px 12px', fontWeight: 600 }}>Kết quả</th>
-                                        <th style={{ padding: '8px 12px', fontWeight: 600 }}>Thời gian</th>
-                                        <th style={{ padding: '8px 12px', fontWeight: 600 }}>Chi tiết</th>
+                                    <tr>
+                                        <th>Lần</th>
+                                        <th>Kết quả</th>
+                                        <th>Thời gian</th>
+                                        <th>Chi tiết</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {order.paymentAttempts.map((att) => (
-                                        <tr
-                                            key={att.id ?? att.attemptNumber}
-                                            style={{
-                                                borderBottom: '1px solid #f1f5f9',
-                                            }}
-                                        >
-                                            <td style={{ padding: '8px 12px' }}>
-                                                #{att.attemptNumber}
-                                            </td>
+                                        <tr key={att.id ?? att.attemptNumber}>
+                                            <td>#{att.attemptNumber}</td>
                                             <td
                                                 style={{
-                                                    padding: '8px 12px',
-                                                    fontWeight: 'bold',
+                                                    fontWeight: 600,
                                                     color:
-                                                        att.result ===
-                                                        PaymentResult.SUCCESS
+                                                        att.result === PaymentResult.SUCCESS
                                                             ? '#166534'
                                                             : att.result === 'PENDING'
-                                                                ? '#b45309'
-                                                                : '#b91c1c',
+                                                              ? '#b45309'
+                                                              : '#b91c1c',
                                                 }}
                                             >
                                                 {att.result === 'PENDING'
                                                     ? 'Đang xử lý/đối soát'
-                                                    : PAYMENT_RESULT_LABELS[att.result] ||
-                                                      att.result}
+                                                    : PAYMENT_RESULT_LABELS[att.result] || att.result}
                                             </td>
-                                            <td style={{ padding: '8px 12px' }}>
-                                                {formatDateTime(att.createdAt)}
-                                            </td>
-                                            <td style={{ padding: '8px 12px' }}>
-                                                {att.note}
-                                            </td>
+                                            <td>{formatDateTime(att.createdAt)}</td>
+                                            <td>{att.note}</td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
                         </div>
-                    </div>
+                    </section>
                 )}
 
                 {isProcessing && (
-                    <div
-                        style={{
-                            background: '#f0fdf4',
-                            border: '1px solid #86efac',
-                            padding: '16px 20px',
-                            borderRadius: '8px',
-                            marginBottom: '20px',
-                        }}
-                    >
-                        <h2 style={{ fontSize: '16px', fontWeight: 600, margin: '0 0 8px', color: '#166534' }}>
-                            Bạn đã nhận được hàng?
-                        </h2>
-                        <p style={{ margin: '0 0 12px', color: '#166534', fontSize: '14px' }}>
-                            Chỉ xác nhận sau khi bạn đã nhận đơn hàng. Xác nhận sẽ chuyển trạng thái đơn sang Hoàn tất.
-                        </p>
+                    <section className="order-tracking-card order-tracking-card--muted order-tracking-action-bar">
+                        <div className="order-tracking-action-info">
+                            <h2>Bạn đã nhận được hàng?</h2>
+                            <p className="order-tracking-action-desc">
+                                Chỉ xác nhận sau khi bạn đã nhận đơn hàng. Xác nhận sẽ chuyển trạng thái đơn sang Hoàn tất.
+                            </p>
+                        </div>
                         <button
                             type="button"
                             disabled={!canConfirmReceipt}
                             onClick={handleConfirmReceipt}
-                            style={{
-                                background: canConfirmReceipt ? '#166534' : '#94a3b8',
-                                color: '#ffffff',
-                                border: 'none',
-                                padding: '8px 16px',
-                                borderRadius: '6px',
-                                fontWeight: 600,
-                                fontSize: '14px',
-                                cursor: canConfirmReceipt ? 'pointer' : 'not-allowed',
-                            }}
+                            className="order-tracking-btn order-tracking-btn--primary"
                         >
                             {busy ? 'Đang xác nhận…' : 'Xác nhận đã nhận hàng'}
                         </button>
-                    </div>
+                    </section>
                 )}
 
-                {/* Khu vực Hủy đơn hàng (UC11: SR-CAN-01..04, BR-05, BR-06) */}
-                <div
-                    style={{
-                        borderTop: '1px solid #e2e8f0',
-                        paddingTop: '20px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '12px',
-                    }}
-                >
-                    <div style={{ color: '#475569', fontSize: '14px' }}>
-                        {isReconciling ? (
-                            <span>
-                                Đơn hàng đang có giao dịch <strong>Đang đối soát</strong> nên
-                                tạm khóa hủy đơn.
-                            </span>
-                        ) : canCancel ? (
-                            <span>
-                                Bạn có thể hủy đơn hàng này. Khi hủy, tồn kho tại{' '}
-                                <strong>{order.fulfillmentWarehouseName}</strong>{' '}
-                                sẽ được{' '}
-                                {isPaid
-                                    ? 'hoàn trả lại vào kho.'
-                                    : 'hủy giữ chỗ tại kho.'}
-                            </span>
-                        ) : (
-                            <span>
-                                Đơn hàng đang ở trạng thái{' '}
-                                <strong>{getOrderStatusLabel(order.status)}</strong>{' '}
-                                nên không thể hủy (chỉ có thể hủy khi đơn đang Chờ thanh toán hoặc Đã thanh toán).
-                            </span>
-                        )}
+                <section className="order-tracking-card order-tracking-action-bar">
+                    <div className="order-tracking-action-info">
+                        <p className="order-tracking-action-desc">
+                            {isReconciling ? (
+                                <>
+                                    Đơn hàng đang có giao dịch <strong>Đang đối soát</strong> nên tạm khóa hủy đơn.
+                                </>
+                            ) : canCancel ? (
+                                <>
+                                    Bạn có thể hủy đơn hàng này. Khi hủy, tồn kho tại{' '}
+                                    <strong>{order.fulfillmentWarehouseName}</strong> sẽ được{' '}
+                                    {isPaid ? 'hoàn trả lại vào kho.' : 'hủy giữ chỗ tại kho.'}
+                                </>
+                            ) : (
+                                <>
+                                    Đơn hàng đang ở trạng thái{' '}
+                                    <strong>{getOrderStatusLabel(order.status)}</strong> nên không thể hủy (chỉ có thể hủy khi đơn đang Chờ thanh toán hoặc Đã thanh toán).
+                                </>
+                            )}
+                        </p>
                     </div>
 
                     <button
                         type="button"
                         disabled={!canCancel}
                         onClick={handleCancelOrder}
-                        style={{
-                            background: canCancel ? '#dc2626' : '#cbd5e1',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '10px 20px',
-                            borderRadius: '6px',
-                            fontWeight: 'bold',
-                            cursor: canCancel ? 'pointer' : 'not-allowed',
-                        }}
+                        className="order-tracking-btn order-tracking-btn--danger"
                     >
                         {busy ? 'Đang xử lý...' : isReconciling ? 'Đang đối soát' : 'Hủy đơn hàng'}
                     </button>
-                </div>
+                </section>
             </div>
-        </>
+
+            {confirmModal && (
+                <div
+                    className="order-tracking-modal-overlay"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget && !busy) {
+                            setConfirmModal(null)
+                        }
+                    }}
+                >
+                    <div
+                        className="order-tracking-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="order-tracking-confirm-title"
+                    >
+                        <h3 id="order-tracking-confirm-title" className="order-tracking-modal__title">
+                            {confirmModal.title}
+                        </h3>
+                        <p className="order-tracking-modal__body">{confirmModal.message}</p>
+                        <div className="order-tracking-modal__actions">
+                            <button
+                                type="button"
+                                className="order-tracking-btn order-tracking-btn--ghost order-tracking-btn--sm"
+                                disabled={busy}
+                                onClick={() => setConfirmModal(null)}
+                            >
+                                Đóng
+                            </button>
+                            <button
+                                type="button"
+                                className={`order-tracking-btn order-tracking-btn--sm ${
+                                    confirmModal.type === 'cancel'
+                                        ? 'order-tracking-btn--danger'
+                                        : 'order-tracking-btn--primary'
+                                }`}
+                                disabled={busy}
+                                onClick={
+                                    confirmModal.type === 'cancel'
+                                        ? executeCancelOrder
+                                        : executeConfirmReceipt
+                                }
+                            >
+                                {busy ? 'Đang xử lý…' : confirmModal.confirmLabel}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
     )
 }
 

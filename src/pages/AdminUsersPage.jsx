@@ -363,9 +363,20 @@ function AdminUsersPage() {
                 </form>
 
                 {feedback && (
-                    <p role={feedback.error ? 'alert' : 'status'} style={{ marginBottom: 14 }}>
-                        {feedback.text}
-                    </p>
+                    <div
+                        className={`mgmt-feedback${feedback.error ? ' mgmt-feedback--error' : ''}`}
+                        role={feedback.error ? 'alert' : 'status'}
+                    >
+                        <span>{feedback.text}</span>
+                        <button
+                            type="button"
+                            className="mgmt-feedback__close"
+                            aria-label="Đóng thông báo"
+                            onClick={() => setFeedback(null)}
+                        >
+                            ×
+                        </button>
+                    </div>
                 )}
 
                 {currentResult?.error ? (

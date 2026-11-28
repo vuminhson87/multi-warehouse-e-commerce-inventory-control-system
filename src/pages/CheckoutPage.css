@@ -65,6 +65,28 @@
 .checkout-item-list {
     display: flex;
     flex-direction: column;
+    max-height: min(420px, 50vh);
+    overflow-y: auto;
+    padding-right: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: #d4d4d8 transparent;
+}
+
+.checkout-item-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.checkout-item-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.checkout-item-list::-webkit-scrollbar-thumb {
+    background: #d4d4d8;
+    border-radius: 9999px;
+}
+
+.checkout-item-list::-webkit-scrollbar-thumb:hover {
+    background: #a1a1aa;
 }
 
 .checkout-order-item {
@@ -164,11 +186,11 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
+    padding: 4px 12px;
     border-radius: 999px;
-    background-color: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    color: #166534;
+    background-color: #fafafa;
+    border: 1px solid #e4e4e7;
+    color: #18181b;
     font-weight: 600;
     font-size: 13px;
 }
@@ -305,32 +327,33 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    margin: 18px 0 20px;
+    margin: 14px 0 16px;
 }
 
 .checkout-grand-total-label {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: #09090b;
 }
 
 .checkout-grand-total-value {
-    font-size: 22px;
-    font-weight: 800;
+    font-size: 18px;
+    font-weight: 700;
     color: #09090b;
     letter-spacing: -0.01em;
 }
 
 .checkout-button {
     width: 100%;
-    padding: 15px 24px;
+    min-height: 44px;
+    padding: 11px 20px;
     background-color: #09090b;
     color: #ffffff;
     border: none;
     border-radius: 9999px;
     cursor: pointer;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     transition: background-color 0.2s ease, transform 0.12s ease;
@@ -375,6 +398,12 @@
 
     .checkout-card {
         padding: 18px;
+    }
+
+    .checkout-item-list {
+        max-height: none;
+        overflow-y: visible;
+        padding-right: 0;
     }
 
     .checkout-order-item {

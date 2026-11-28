@@ -353,7 +353,22 @@ function WarehouseInventoryPage() {
                     )}
                 </div>
 
-                {feedback && <p role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+                {feedback && (
+                    <div
+                        className={`mgmt-feedback${feedback.error ? ' mgmt-feedback--error' : ''}`}
+                        role={feedback.error ? 'alert' : 'status'}
+                    >
+                        <span>{feedback.text}</span>
+                        <button
+                            type="button"
+                            className="mgmt-feedback__close"
+                            aria-label="Đóng thông báo"
+                            onClick={() => setFeedback(null)}
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
                 {warehouseData?.error || inventoryData?.error ? (
                     <p role="alert">{(warehouseData?.error ?? inventoryData.error).message}</p>
                 ) : !warehouseData || (selectedWarehouse && !inventoryData) ? (
