@@ -1,78 +1,30 @@
 {
-  "at": "2026-11-12T00:00:18.420Z",
+  "at": "2026-11-28T14:25:10.119Z",
   "users": 30,
   "products": 120,
   "warehouses": 3,
   "requests": 30,
   "created": 10,
   "rejected": 20,
-  "reservationHttpP95Ms": 718.0915999999997,
+  "reservationHttpP95Ms": 1152.9174999999996,
   "thresholdMs": 5000,
   "invariantViolations": 0,
   "samples": [
     {
-      "status": 409,
-      "ms": 701.2959000000001,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
       "status": 201,
-      "ms": 595.7586000000001,
-      "body": {
-        "success": true,
-        "data": {
-          "orderId": 7,
-          "status": "PendingPayment",
-          "totalAmount": "123.45",
-          "currency": "VND",
-          "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.401Z",
-          "paymentInProgress": false,
-          "canPay": true,
-          "canCancel": true,
-          "items": [
-            {
-              "productId": 1,
-              "productName": "Product 1",
-              "unitPrice": "123.45",
-              "quantity": 1,
-              "lineTotal": "123.45"
-            }
-          ],
-          "payments": [],
-          "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.745Z",
-          "updatedAt": "2026-11-12T00:00:17.745Z",
-          "paidAt": null,
-          "cancelledAt": null,
-          "replayed": false
-        }
-      }
-    },
-    {
-      "status": 201,
-      "ms": 364.03110000000015,
+      "ms": 462.0087999999996,
       "body": {
         "success": true,
         "data": {
           "orderId": 1,
           "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
           "totalAmount": "123.45",
+          "shippingAddress": null,
           "currency": "VND",
           "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.279Z",
+          "reservationExpiresAt": "2026-11-28T14:40:08.438Z",
           "paymentInProgress": false,
           "canPay": true,
           "canCancel": true,
@@ -87,8 +39,8 @@
           ],
           "payments": [],
           "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.285Z",
-          "updatedAt": "2026-11-12T00:00:17.285Z",
+          "createdAt": "2026-11-28T14:25:08.482Z",
+          "updatedAt": "2026-11-28T14:25:08.482Z",
           "paidAt": null,
           "cancelledAt": null,
           "replayed": false
@@ -96,17 +48,37 @@
       }
     },
     {
+      "status": 409,
+      "ms": 1124.3045999999995,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
       "status": 201,
-      "ms": 413.4345999999996,
+      "ms": 912.3418000000001,
       "body": {
         "success": true,
         "data": {
-          "orderId": 2,
+          "orderId": 7,
           "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
           "totalAmount": "123.45",
+          "shippingAddress": null,
           "currency": "VND",
           "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.351Z",
+          "reservationExpiresAt": "2026-11-28T14:40:08.503Z",
           "paymentInProgress": false,
           "canPay": true,
           "canCancel": true,
@@ -121,59 +93,8 @@
           ],
           "payments": [],
           "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.561Z",
-          "updatedAt": "2026-11-12T00:00:17.561Z",
-          "paidAt": null,
-          "cancelledAt": null,
-          "replayed": false
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 705.9697999999999,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 201,
-      "ms": 504.4540999999999,
-      "body": {
-        "success": true,
-        "data": {
-          "orderId": 5,
-          "status": "PendingPayment",
-          "totalAmount": "123.45",
-          "currency": "VND",
-          "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.537Z",
-          "paymentInProgress": false,
-          "canPay": true,
-          "canCancel": true,
-          "items": [
-            {
-              "productId": 1,
-              "productName": "Product 1",
-              "unitPrice": "123.45",
-              "quantity": 1,
-              "lineTotal": "123.45"
-            }
-          ],
-          "payments": [],
-          "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.671Z",
-          "updatedAt": "2026-11-12T00:00:17.671Z",
+          "createdAt": "2026-11-28T14:25:09.034Z",
+          "updatedAt": "2026-11-28T14:25:09.034Z",
           "paidAt": null,
           "cancelledAt": null,
           "replayed": false
@@ -182,169 +103,19 @@
     },
     {
       "status": 201,
-      "ms": 550.4493000000002,
-      "body": {
-        "success": true,
-        "data": {
-          "orderId": 6,
-          "status": "PendingPayment",
-          "totalAmount": "123.45",
-          "currency": "VND",
-          "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.544Z",
-          "paymentInProgress": false,
-          "canPay": true,
-          "canCancel": true,
-          "items": [
-            {
-              "productId": 1,
-              "productName": "Product 1",
-              "unitPrice": "123.45",
-              "quantity": 1,
-              "lineTotal": "123.45"
-            }
-          ],
-          "payments": [],
-          "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.700Z",
-          "updatedAt": "2026-11-12T00:00:17.700Z",
-          "paidAt": null,
-          "cancelledAt": null,
-          "replayed": false
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 700.2806,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 708.3468000000003,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 721.2786999999998,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 714.6848,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 706.0130000000008,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 712.3326000000006,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 715.1147000000001,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 201,
-      "ms": 662.1436000000003,
+      "ms": 1046.7726000000002,
       "body": {
         "success": true,
         "data": {
           "orderId": 9,
           "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
           "totalAmount": "123.45",
+          "shippingAddress": null,
           "currency": "VND",
           "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.528Z",
+          "reservationExpiresAt": "2026-11-28T14:40:08.522Z",
           "paymentInProgress": false,
           "canPay": true,
           "canCancel": true,
@@ -359,8 +130,8 @@
           ],
           "payments": [],
           "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.829Z",
-          "updatedAt": "2026-11-12T00:00:17.829Z",
+          "createdAt": "2026-11-28T14:25:09.184Z",
+          "updatedAt": "2026-11-28T14:25:09.184Z",
           "paidAt": null,
           "cancelledAt": null,
           "replayed": false
@@ -369,7 +140,7 @@
     },
     {
       "status": 409,
-      "ms": 718.0915999999997,
+      "ms": 1132.9786999999997,
       "body": {
         "success": false,
         "error": {
@@ -386,101 +157,19 @@
     },
     {
       "status": 201,
-      "ms": 630.1410000000005,
-      "body": {
-        "success": true,
-        "data": {
-          "orderId": 8,
-          "status": "PendingPayment",
-          "totalAmount": "123.45",
-          "currency": "VND",
-          "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.553Z",
-          "paymentInProgress": false,
-          "canPay": true,
-          "canCancel": true,
-          "items": [
-            {
-              "productId": 1,
-              "productName": "Product 1",
-              "unitPrice": "123.45",
-              "quantity": 1,
-              "lineTotal": "123.45"
-            }
-          ],
-          "payments": [],
-          "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.793Z",
-          "updatedAt": "2026-11-12T00:00:17.793Z",
-          "paidAt": null,
-          "cancelledAt": null,
-          "replayed": false
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 716.3550999999998,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 201,
-      "ms": 439.03439999999955,
-      "body": {
-        "success": true,
-        "data": {
-          "orderId": 3,
-          "status": "PendingPayment",
-          "totalAmount": "123.45",
-          "currency": "VND",
-          "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.535Z",
-          "paymentInProgress": false,
-          "canPay": true,
-          "canCancel": true,
-          "items": [
-            {
-              "productId": 1,
-              "productName": "Product 1",
-              "unitPrice": "123.45",
-              "quantity": 1,
-              "lineTotal": "123.45"
-            }
-          ],
-          "payments": [],
-          "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.608Z",
-          "updatedAt": "2026-11-12T00:00:17.608Z",
-          "paidAt": null,
-          "cancelledAt": null,
-          "replayed": false
-        }
-      }
-    },
-    {
-      "status": 201,
-      "ms": 471.48239999999987,
+      "ms": 672.0123000000003,
       "body": {
         "success": true,
         "data": {
           "orderId": 4,
           "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
           "totalAmount": "123.45",
+          "shippingAddress": null,
           "currency": "VND",
           "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.542Z",
+          "reservationExpiresAt": "2026-11-28T14:40:08.484Z",
           "paymentInProgress": false,
           "canPay": true,
           "canCancel": true,
@@ -495,8 +184,8 @@
           ],
           "payments": [],
           "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.639Z",
-          "updatedAt": "2026-11-12T00:00:17.639Z",
+          "createdAt": "2026-11-28T14:25:08.799Z",
+          "updatedAt": "2026-11-28T14:25:08.799Z",
           "paidAt": null,
           "cancelledAt": null,
           "replayed": false
@@ -505,126 +194,7 @@
     },
     {
       "status": 409,
-      "ms": 718.0663999999997,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 714.4407000000001,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 698.9253000000008,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 694.9350999999997,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 708.4004000000004,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 693.2487000000001,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 700.9892,
-      "body": {
-        "success": false,
-        "error": {
-          "code": "OUT_OF_STOCK",
-          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
-          "details": [
-            {
-              "field": "product:1",
-              "reason": "Không đủ hàng tại một kho."
-            }
-          ]
-        }
-      }
-    },
-    {
-      "status": 409,
-      "ms": 705.2266,
+      "ms": 1139.1858999999986,
       "body": {
         "success": false,
         "error": {
@@ -641,16 +211,19 @@
     },
     {
       "status": 201,
-      "ms": 690.0955000000004,
+      "ms": 524.2687999999998,
       "body": {
         "success": true,
         "data": {
-          "orderId": 10,
+          "orderId": 2,
           "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
           "totalAmount": "123.45",
+          "shippingAddress": null,
           "currency": "VND",
           "hasActiveReservation": true,
-          "reservationExpiresAt": "2026-11-12T00:15:17.569Z",
+          "reservationExpiresAt": "2026-11-28T14:40:08.491Z",
           "paymentInProgress": false,
           "canPay": true,
           "canCancel": true,
@@ -665,8 +238,82 @@
           ],
           "payments": [],
           "paymentCount": 0,
-          "createdAt": "2026-11-12T00:00:17.861Z",
-          "updatedAt": "2026-11-12T00:00:17.861Z",
+          "createdAt": "2026-11-28T14:25:08.661Z",
+          "updatedAt": "2026-11-28T14:25:08.661Z",
+          "paidAt": null,
+          "cancelledAt": null,
+          "replayed": false
+        }
+      }
+    },
+    {
+      "status": 201,
+      "ms": 979.5987000000005,
+      "body": {
+        "success": true,
+        "data": {
+          "orderId": 8,
+          "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
+          "totalAmount": "123.45",
+          "shippingAddress": null,
+          "currency": "VND",
+          "hasActiveReservation": true,
+          "reservationExpiresAt": "2026-11-28T14:40:08.497Z",
+          "paymentInProgress": false,
+          "canPay": true,
+          "canCancel": true,
+          "items": [
+            {
+              "productId": 1,
+              "productName": "Product 1",
+              "unitPrice": "123.45",
+              "quantity": 1,
+              "lineTotal": "123.45"
+            }
+          ],
+          "payments": [],
+          "paymentCount": 0,
+          "createdAt": "2026-11-28T14:25:09.113Z",
+          "updatedAt": "2026-11-28T14:25:09.113Z",
+          "paidAt": null,
+          "cancelledAt": null,
+          "replayed": false
+        }
+      }
+    },
+    {
+      "status": 201,
+      "ms": 827.3544999999995,
+      "body": {
+        "success": true,
+        "data": {
+          "orderId": 6,
+          "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
+          "totalAmount": "123.45",
+          "shippingAddress": null,
+          "currency": "VND",
+          "hasActiveReservation": true,
+          "reservationExpiresAt": "2026-11-28T14:40:08.505Z",
+          "paymentInProgress": false,
+          "canPay": true,
+          "canCancel": true,
+          "items": [
+            {
+              "productId": 1,
+              "productName": "Product 1",
+              "unitPrice": "123.45",
+              "quantity": 1,
+              "lineTotal": "123.45"
+            }
+          ],
+          "payments": [],
+          "paymentCount": 0,
+          "createdAt": "2026-11-28T14:25:08.951Z",
+          "updatedAt": "2026-11-28T14:25:08.951Z",
           "paidAt": null,
           "cancelledAt": null,
           "replayed": false
@@ -675,7 +322,390 @@
     },
     {
       "status": 409,
-      "ms": 695.9039000000002,
+      "ms": 1134.842200000001,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 201,
+      "ms": 743.8900999999987,
+      "body": {
+        "success": true,
+        "data": {
+          "orderId": 5,
+          "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
+          "totalAmount": "123.45",
+          "shippingAddress": null,
+          "currency": "VND",
+          "hasActiveReservation": true,
+          "reservationExpiresAt": "2026-11-28T14:40:08.476Z",
+          "paymentInProgress": false,
+          "canPay": true,
+          "canCancel": true,
+          "items": [
+            {
+              "productId": 1,
+              "productName": "Product 1",
+              "unitPrice": "123.45",
+              "quantity": 1,
+              "lineTotal": "123.45"
+            }
+          ],
+          "payments": [],
+          "paymentCount": 0,
+          "createdAt": "2026-11-28T14:25:08.874Z",
+          "updatedAt": "2026-11-28T14:25:08.874Z",
+          "paidAt": null,
+          "cancelledAt": null,
+          "replayed": false
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1158.9327000000012,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1109.4950000000008,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 201,
+      "ms": 1106.6549999999988,
+      "body": {
+        "success": true,
+        "data": {
+          "orderId": 10,
+          "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
+          "totalAmount": "123.45",
+          "shippingAddress": null,
+          "currency": "VND",
+          "hasActiveReservation": true,
+          "reservationExpiresAt": "2026-11-28T14:40:08.563Z",
+          "paymentInProgress": false,
+          "canPay": true,
+          "canCancel": true,
+          "items": [
+            {
+              "productId": 1,
+              "productName": "Product 1",
+              "unitPrice": "123.45",
+              "quantity": 1,
+              "lineTotal": "123.45"
+            }
+          ],
+          "payments": [],
+          "paymentCount": 0,
+          "createdAt": "2026-11-28T14:25:09.248Z",
+          "updatedAt": "2026-11-28T14:25:09.248Z",
+          "paidAt": null,
+          "cancelledAt": null,
+          "replayed": false
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1112.052599999999,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1120.3264999999992,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1138.2975000000006,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1122.4704999999994,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1140.1403999999984,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1124.2348999999995,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1113.044899999999,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1144.1638999999996,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1128.1996999999992,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1141.2620000000006,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1152.9174999999996,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 201,
+      "ms": 588.5329000000002,
+      "body": {
+        "success": true,
+        "data": {
+          "orderId": 3,
+          "status": "PendingPayment",
+          "voucherCode": null,
+          "discountAmount": "0.00",
+          "totalAmount": "123.45",
+          "shippingAddress": null,
+          "currency": "VND",
+          "hasActiveReservation": true,
+          "reservationExpiresAt": "2026-11-28T14:40:08.650Z",
+          "paymentInProgress": false,
+          "canPay": true,
+          "canCancel": true,
+          "items": [
+            {
+              "productId": 1,
+              "productName": "Product 1",
+              "unitPrice": "123.45",
+              "quantity": 1,
+              "lineTotal": "123.45"
+            }
+          ],
+          "payments": [],
+          "paymentCount": 0,
+          "createdAt": "2026-11-28T14:25:08.728Z",
+          "updatedAt": "2026-11-28T14:25:08.728Z",
+          "paidAt": null,
+          "cancelledAt": null,
+          "replayed": false
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1147.2922999999992,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1144.8096000000005,
+      "body": {
+        "success": false,
+        "error": {
+          "code": "OUT_OF_STOCK",
+          "message": "Không có kho nào đủ hàng cho toàn bộ sản phẩm trong đơn.",
+          "details": [
+            {
+              "field": "product:1",
+              "reason": "Không đủ hàng tại một kho."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "status": 409,
+      "ms": 1149.2361999999994,
       "body": {
         "success": false,
         "error": {

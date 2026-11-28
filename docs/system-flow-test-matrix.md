@@ -9,7 +9,7 @@ Phạm vi đếm: **17 nhóm luồng nghiệp vụ end-to-end** của giao diệ
 | 1 | Đăng ký customer | Unit đăng ký backend/frontend và E2E qua form | Mật khẩu xác nhận sai không gửi API; tên đăng nhập trùng; đăng ký thành công tạo đúng role CUSTOMER; ID sequence sau fixture |
 | 2 | Đăng nhập và phân quyền | Unit/API acceptance và E2E login | Mật khẩu sai; token/user giả trong storage; endpoint không đăng nhập hoặc sai role; kho của manager bị giới hạn |
 | 3 | Danh mục, tìm kiếm, chi tiết và tồn khả dụng | E2E trình duyệt + acceptance API | Không có kết quả tìm kiếm; sản phẩm ngừng bán; localStorage giả; tải API lỗi; tồn thay đổi sau khi mở trang |
-| 4 | Wishlist | E2E toggle và reload | Bật/tắt rồi tải lại giữ trạng thái. Wishlist hiện là localStorage; chưa phải dữ liệu đồng bộ backend hoặc tách tài khoản phía server. |
+| 4 | Wishlist | E2E toggle và reload + unit API backend | Bật/tắt rồi tải lại giữ trạng thái. Tài khoản đã đăng nhập đồng bộ trực tiếp với PostgreSQL (`/api/wishlist`, bảng `wishlist_items`); khách vãng lai lưu tạm trên `localStorage`. |
 | 5 | Giỏ hàng | E2E thêm, xóa món cuối, đổi số lượng | Giỏ rỗng; tồn backend giảm dưới số lượng trong giỏ; cart không được phép vượt lượng khả dụng |
 | 6 | Checkout và tạo đơn | E2E UI + PostgreSQL/HTTP acceptance | Tồn đổi giữa lúc xem và đặt; không đủ một kho thì không tạo đơn/không giữ một phần; giá lấy từ server; request lặp/idempotency; lỗi DB rollback |
 | 7 | Thanh toán giả lập | E2E SUCCESS, FAILED, INCOMPLETE và retry; acceptance replay | FAILED/INCOMPLETE giải phóng giữ hàng; retry giữ lại; retry sau khi kho đã hết bị từ chối; callback lặp không trừ kho lần hai |
@@ -50,7 +50,7 @@ npm.cmd run test:acceptance
 
 ## Kết quả xác minh hiện tại
 
-- Unit: 14 file, 108 test đạt.
+- Unit (`npm.cmd test -- --run tests/unit`): **34 file, 230 test đạt** (bao gồm các module mở rộng, lọc tồn kho và kiểm tra ranh giới phân lớp Controller–Service–Repository).
 - Acceptance PostgreSQL/HTTP: 3 file, 33 test đạt.
 - E2E xác nhận nhận hàng: 4 tình huống đạt.
 - E2E tổng hợp: 29 kịch bản nghiệp vụ và responsive ở viewport 375px đạt sau khi clip phần tràn ngang do `.atelier-side-drawer` đang ẩn ngoài màn hình. Test còn mở ngăn kéo wishlist để kiểm tra nó vẫn hoạt động sau thay đổi. Ảnh và kết quả chạy nằm trong `backend/tests/reports/api-ui-chrome-catalog-375.png` và `backend/tests/reports/catalog-inventory-ui-chrome.json`.

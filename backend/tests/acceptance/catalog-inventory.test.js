@@ -40,16 +40,19 @@ describe('SR-CAT/INV/ALERT/PROD real HTTP data and warehouse scope',()=>{
   expect((await request('/api/admin/products',31)).status).toBe(403)
   expect((await request('/api/admin/products',1,'POST',{})).status).toBe(403)
  })
- it('admin reads all warehouses and manager reads only the assigned warehouse',async()=>{
+ it('admin and manager read all warehouses/summary while manager operational scopes stay assigned',async()=>{
   expect((await request('/api/inventory/warehouses',32)).body.data.map(row=>row.id)).toEqual([1,2,3])
   expect((await request('/api/inventory',32)).body.data.items).toHaveLength(3)
   expect((await request('/api/inventory/summary',32)).body.data[0]).toMatchObject({onHand:20,reserved:0,available:20})
-  expect((await request('/api/inventory/warehouses',31)).body.data.map(row=>row.id)).toEqual([1])
-  expect((await request('/api/inventory',31)).body.data.items.map(row=>row.warehouseId)).toEqual([1])
-  for (const endpoint of ['', '/summary', '/products', '/alerts']) {
+  // BR-08 / SR-INV-04: Warehouse Manager được xem tồn kho của tất cả các kho và tổng hợp.
+  expect((await request('/api/inventory/warehouses',31)).body.data.map(row=>row.id)).toEqual([1,2,3])
+  expect((await request('/api/inventory',31)).body.data.items.map(row=>row.warehouseId)).toEqual([1,2,3])
+  expect((await request('/api/inventory/summary',31)).body.data[0]).toMatchObject({onHand:20,reserved:0,available:20})
+  expect((await request('/api/inventory?warehouseId=2',31)).status).toBe(200)
+  // BR-09 / BR-10: Phạm vi thao tác và cảnh báo của Manager vẫn khóa chặt theo kho phụ trách.
+  for (const endpoint of ['/products', '/alerts', '/movements']) {
    expect((await request('/api/inventory'+endpoint+'?warehouseId=2',31)).status).toBe(403)
   }
-  expect((await request('/api/inventory/summary',31)).body.data[0]).toMatchObject({onHand:10,reserved:0,available:10})
  })
  it('cross-warehouse restock/threshold/alerts are forbidden without database changes',async()=>{
   expect((await request('/api/inventory/2/restock',31,'POST',{productId:1,quantity:7})).status).toBe(403)
