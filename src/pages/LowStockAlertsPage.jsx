@@ -444,16 +444,16 @@ function LowStockAlertsPage() {
                     <>
                         <div className="mgmt-table-wrap">
                             <table className="mgmt-table">
-                                <thead><tr><th>Kho</th><th>Sản phẩm</th><th className="num">Tồn thực tế</th><th className="num">Đang giữ</th><th className="num">Có thể bán</th><th className="num">Ngưỡng</th><th>Trạng thái</th></tr></thead>
+                                <thead><tr><th>Kho</th><th>Sản phẩm</th><th className="num--center">Tồn thực tế</th><th className="num--center">Đang giữ</th><th className="num--center">Có thể bán</th><th className="num--center">Ngưỡng</th><th>Trạng thái</th></tr></thead>
                                 <tbody>
                                     {alertPageRows.map(item => (
                                         <tr key={`${item.warehouseId}-${item.productId}`}>
                                             <td style={{ whiteSpace: 'nowrap' }}>{item.warehouseName}</td>
                                             <td><div className="mgmt-product-cell">{item.product && <ProductThumb product={item.product} />}<span>{item.productName}</span></div></td>
-                                            <td className="num">{item.onHand}</td>
-                                            <td className="num">{item.reserved}</td>
-                                            <td className="num">{item.available}</td>
-                                            <td className="num">{item.threshold}</td>
+                                            <td className="num--center">{item.onHand}</td>
+                                            <td className="num--center">{item.reserved}</td>
+                                            <td className="num--center">{item.available}</td>
+                                            <td className="num--center">{item.threshold}</td>
                                             <td>{item.status === 'OUT_OF_STOCK' ? <span className="mgmt-badge mgmt-badge--danger">Hết hàng</span> : <span className="mgmt-badge mgmt-badge--warning">Tồn kho thấp</span>}</td>
                                         </tr>
                                     ))}

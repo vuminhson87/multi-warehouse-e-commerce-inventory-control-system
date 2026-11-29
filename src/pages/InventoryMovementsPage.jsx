@@ -252,11 +252,11 @@ function InventoryMovementsPage() {
                                         {isAdmin && <th>Kho</th>}
                                         <th>Sản phẩm</th>
                                         <th>Loại</th>
-                                        <th className="num">SL biến động</th>
-                                        <th className="num">Tồn sau</th>
-                                        <th className="num">Giữ sau</th>
-                                        <th className="num">Khả dụng sau</th>
-                                        <th>Đơn hàng</th>
+                                        <th className="num--center">SL biến động</th>
+                                        <th className="num--center">Tồn sau</th>
+                                        <th className="num--center">Giữ sau</th>
+                                        <th className="num--center">Khả dụng sau</th>
+                                        <th className="num--center">Đơn hàng</th>
                                         <th>Người thực hiện &amp; Ghi chú</th>
                                     </tr>
                                 </thead>
@@ -289,11 +289,11 @@ function InventoryMovementsPage() {
                                                         {meta.label}
                                                     </span>
                                                 </td>
-                                                <td className="num">{row.quantity}</td>
-                                                <td className="num">{row.onHandAfter}</td>
-                                                <td className="num">{row.reservedAfter}</td>
-                                                <td className="num">{row.availableAfter}</td>
-                                                <td>{row.orderId ? `#${row.orderId}` : '—'}</td>
+                                                <td className="num--center">{row.quantity}</td>
+                                                <td className="num--center">{row.onHandAfter}</td>
+                                                <td className="num--center">{row.reservedAfter}</td>
+                                                <td className="num--center">{row.availableAfter}</td>
+                                                <td className="num--center">{row.orderId ? `#${row.orderId}` : '—'}</td>
                                                 <td>
                                                     <div>
                                                         {row.actorUsername && <div>{row.actorUsername}</div>}

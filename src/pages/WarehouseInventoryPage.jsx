@@ -451,9 +451,9 @@ function WarehouseInventoryPage() {
                                                 <th>Sản phẩm</th>
                                                 <th>Mã SKU</th>
                                                 <th>Danh mục</th>
-                                                <th className="num">Tồn thực tế</th>
-                                                <th className="num">Đang giữ</th>
-                                                <th className="num">Có thể bán</th>
+                                                <th className="num--center">Tồn thực tế</th>
+                                                <th className="num--center">Đang giữ</th>
+                                                <th className="num--center">Có thể bán</th>
                                                 <th style={{ width: '1%', whiteSpace: 'nowrap', paddingLeft: 28 }}>Thao tác</th>
                                             </tr>
                                         </thead>
@@ -482,9 +482,9 @@ function WarehouseInventoryPage() {
                                                         <td style={{ whiteSpace: 'nowrap' }}>
                                                             {item.category || '—'}
                                                         </td>
-                                                <td className="num">{item.onHand}</td>
-                                                <td className="num">{item.reserved}</td>
-                                                <td className="num">{item.available}</td>
+                                                <td className="num--center">{item.onHand}</td>
+                                                <td className="num--center">{item.reserved}</td>
+                                                <td className="num--center">{item.available}</td>
                                                 <td style={{ width: '1%', whiteSpace: 'nowrap', paddingLeft: 28 }}>
                                                     {canRestock ? (
                                                         isEditingRow ? (

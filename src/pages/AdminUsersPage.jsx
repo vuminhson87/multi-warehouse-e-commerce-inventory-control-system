@@ -402,7 +402,7 @@ function AdminUsersPage() {
                                         {roleTab === 'WAREHOUSE_MANAGER' ? (
                                             <th>Kho phụ trách</th>
                                         ) : (
-                                            <th className="num">Đơn hàng</th>
+                                            <th style={{ textAlign: 'center' }}>Đơn hàng</th>
                                         )}
                                         <th>Trạng thái</th>
                                         <th>Ngày tạo</th>
@@ -424,7 +424,7 @@ function AdminUsersPage() {
                                             {roleTab === 'WAREHOUSE_MANAGER' ? (
                                                 <td>{user.assignedWarehouse?.name || 'Chưa phân công'}</td>
                                             ) : (
-                                                <td className="num">{user.orderCount}</td>
+                                                <td style={{ textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{user.orderCount}</td>
                                             )}
                                             <td>
                                                 <span

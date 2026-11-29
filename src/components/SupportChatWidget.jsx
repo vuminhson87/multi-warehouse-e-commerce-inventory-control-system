@@ -50,7 +50,7 @@ const INITIAL_BOT_MESSAGES = [
     senderType: 'BOT',
     senderName: 'Trợ lý tự động',
     content:
-      'Xin chào! Mình là Trợ lý tự động Multi-Warehouse. Bạn hãy chọn mục thường gặp bên dưới, gõ tên sản phẩm cần tìm hoặc bấm "Chat Quản lý kho" để trao đổi trực tiếp với nhân viên kho nhé!',
+      'Xin chào! Mình là Trợ lý tự động Multi\u2011Warehouse. Bạn hãy chọn mục thường gặp bên dưới, gõ tên sản phẩm cần tìm hoặc bấm "Chat Quản lý kho" để trao đổi trực tiếp với nhân viên kho nhé!',
     createdAt: new Date().toISOString(),
   },
 ]

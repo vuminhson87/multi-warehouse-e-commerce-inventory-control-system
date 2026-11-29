@@ -160,7 +160,7 @@ function ProductDetailContent({ productId }) {
                             <MgmtPicker
                                 id="pd-warehouse"
                                 ariaLabel="Xem tồn theo kho"
-                                containerStyle={{ width: '100%' }}
+                                containerStyle={{ width: '100%', maxWidth: 340 }}
                                 triggerStyle={{ height: 42, borderColor: 'var(--ui-border)' }}
                                 value={selectedWarehouse ? String(selectedWarehouse.id) : ''}
                                 disabled={warehouseOptions.length === 0}
@@ -182,30 +182,30 @@ function ProductDetailContent({ productId }) {
                             </p>
                         </div>
 
-                        <div className="pd-actions">
-                            <div className="pd-quantity-field">
-                                <span id="pd-quantity-label">Số lượng</span>
-                                <div className="pd-stepper" role="group" aria-labelledby="pd-quantity-label">
-                                    <button
-                                        type="button"
-                                        aria-label="Giảm số lượng"
-                                        onClick={() => setRequestedQuantity(quantity - 1)}
-                                        disabled={quantity <= 1}
-                                    >
-                                        <LucideIcon name="minus" size={16} />
-                                    </button>
-                                    <output aria-label="Số lượng muốn thêm">{quantity}</output>
-                                    <button
-                                        type="button"
-                                        aria-label="Tăng số lượng"
-                                        onClick={() => setRequestedQuantity(quantity + 1)}
-                                        disabled={quantity >= maxCanAdd}
-                                    >
-                                        <LucideIcon name="plus" size={16} />
-                                    </button>
-                                </div>
+                        <div className="pd-quantity-field">
+                            <span id="pd-quantity-label">Số lượng</span>
+                            <div className="pd-stepper" role="group" aria-labelledby="pd-quantity-label">
+                                <button
+                                    type="button"
+                                    aria-label="Giảm số lượng"
+                                    onClick={() => setRequestedQuantity(quantity - 1)}
+                                    disabled={quantity <= 1}
+                                >
+                                    <LucideIcon name="minus" size={16} />
+                                </button>
+                                <output aria-label="Số lượng muốn thêm">{quantity}</output>
+                                <button
+                                    type="button"
+                                    aria-label="Tăng số lượng"
+                                    onClick={() => setRequestedQuantity(quantity + 1)}
+                                    disabled={quantity >= maxCanAdd}
+                                >
+                                    <LucideIcon name="plus" size={16} />
+                                </button>
                             </div>
+                        </div>
 
+                        <div className="pd-actions">
                             <button
                                 type="button"
                                 className="pd-btn pd-btn--primary pd-btn--grow"
@@ -214,6 +214,10 @@ function ProductDetailContent({ productId }) {
                             >
                                 {isInStock ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng'}
                             </button>
+
+                            <Link to="/cart" className="pd-btn pd-btn--ghost">
+                                Xem giỏ hàng
+                            </Link>
 
                             <button
                                 type="button"
@@ -239,10 +243,6 @@ function ProductDetailContent({ productId }) {
                                 Số lượng trong giỏ đã đạt giới hạn tại kho đang xem.
                             </p>
                         )}
-
-                        <Link to="/cart" className="pd-btn pd-btn--ghost">
-                            Xem giỏ hàng
-                        </Link>
 
                         <ul className="pd-service-badges" aria-label="Chính sách cửa hàng">
                             <li>

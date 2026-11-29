@@ -19,15 +19,21 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    margin-bottom: 8px;
-    color: #52525b;
-    font-size: 13px;
+    margin-bottom: 16px;
+    padding: 6px 12px;
+    background-color: #fafafa;
+    border: 1px solid #e4e4e7;
+    border-radius: 9999px;
+    color: #3f3f46;
+    font-size: 12.5px;
     font-weight: 500;
     text-decoration: none;
-    transition: color 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .order-tracking-back:hover {
+    background-color: #f4f4f5;
+    border-color: #d4d4d8;
     color: #09090b;
 }
 
@@ -37,13 +43,13 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 14px;
-    padding-bottom: 16px;
-    border-bottom: 2px solid #18181b;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e4e4e7;
 }
 
 .order-tracking-header h1 {
-    margin: 0 0 6px;
-    font-size: 23px;
+    margin: 0 0 8px;
+    font-size: 22px;
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -51,9 +57,10 @@
 }
 
 .order-tracking-sub {
-    margin: 0;
+    margin: 4px 0 0;
     font-size: 13.5px;
-    color: #52525b;
+    line-height: 1.5;
+    color: #18181b;
 }
 
 .order-tracking-status-pill {
@@ -199,7 +206,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #52525b;
+    color: #09090b;
 }
 
 /* 2-Column Info Grid inside Unified Info Card */
@@ -320,7 +327,7 @@
     padding: 10px 12px;
     background-color: #fafafa;
     border-bottom: 1px solid #e4e4e7;
-    color: #52525b;
+    color: #18181b;
     font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
@@ -344,7 +351,11 @@
 }
 
 .order-tracking-table-foot {
-    text-align: right;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 14px;
     padding-top: 12px;
     border-top: 1px solid #e4e4e7;
@@ -352,13 +363,13 @@
 
 .order-tracking-discount {
     font-size: 13px;
-    font-weight: 600;
-    color: #15803d;
-    margin-bottom: 4px;
+    font-weight: 500;
+    color: #71717a;
 }
 
 .order-tracking-total {
-    font-size: 16px;
+    margin-left: auto;
+    font-size: 15.5px;
     font-weight: 700;
     color: #09090b;
 }
@@ -385,7 +396,7 @@
 
 .order-tracking-action-desc {
     margin: 0;
-    color: #52525b;
+    color: #18181b;
     font-size: 13.5px;
     line-height: 1.5;
 }

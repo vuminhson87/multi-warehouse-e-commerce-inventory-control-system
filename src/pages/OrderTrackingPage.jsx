@@ -198,10 +198,10 @@ function OrderTrackingPage() {
                     <div className="order-tracking-header">
                         <div>
                             <h1>Chi tiết &amp; Theo dõi đơn hàng #{order.id}</h1>
-                            <p className="order-tracking-sub">
-                                Ngày đặt: <strong>{formatDateTime(order.createdAt)}</strong> • Cập nhật lần cuối:{' '}
-                                <strong>{formatDateTime(order.updatedAt)}</strong>
-                            </p>
+                            <div className="order-tracking-sub" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                <span>Ngày đặt: {formatDateTime(order.createdAt)}</span>
+                                <span>Cập nhật lần cuối: {formatDateTime(order.updatedAt)}</span>
+                            </div>
                         </div>
 
                         <span
@@ -243,9 +243,11 @@ function OrderTrackingPage() {
 
                 {isCancelled ? (
                     <div className="order-tracking-feedback order-tracking-feedback--err">
-                        <strong>Đơn hàng đã bị hủy</strong> vào lúc{' '}
-                        {formatDateTime(order.cancelledAt)}. Tồn kho tại{' '}
-                        <strong>{order.fulfillmentWarehouseName}</strong> đã được cập nhật hoàn trả đúng quy định.
+                        <span>
+                            <strong>Đơn hàng đã bị hủy</strong> vào lúc{' '}
+                            {formatDateTime(order.cancelledAt)}. Tồn kho tại{' '}
+                            <strong>{order.fulfillmentWarehouseName}</strong> đã được cập nhật hoàn trả đúng quy định.
+                        </span>
                     </div>
                 ) : (
                     <div className="order-tracking-steps">
@@ -399,13 +401,11 @@ function OrderTrackingPage() {
                             <tbody>
                                 {order.items.map((item) => (
                                     <tr key={item.productId}>
-                                        <td style={{ color: '#71717a' }}>#{item.productId}</td>
-                                        <td style={{ fontWeight: 600 }}>{item.productNameSnapshot}</td>
+                                        <td>#{item.productId}</td>
+                                        <td>{item.productNameSnapshot}</td>
                                         <td className="num">{formatCurrency(item.unitPriceSnapshot)}</td>
                                         <td className="num">{item.quantity}</td>
-                                        <td className="num" style={{ fontWeight: 600 }}>
-                                            {formatCurrency(item.lineTotal)}
-                                        </td>
+                                        <td className="num">{formatCurrency(item.lineTotal)}</td>
                                     </tr>
                                 ))}
                             </tbody>

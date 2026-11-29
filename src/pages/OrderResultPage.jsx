@@ -187,10 +187,14 @@ function OrderResultPage() {
                                     ? `Đơn hàng #${order.id} — Đã hủy`
                                     : `Thanh toán đơn hàng #${order.id}`}
                         </h1>
-                        <p className="order-result-sub">
-                            Ngày tạo: <strong>{formatDateTime(order.createdAt)}</strong> • Kho xuất:{' '}
-                            <strong>{order.fulfillmentWarehouseName}</strong>
-                        </p>
+                        <div className="order-result-sub">
+                            <span>
+                                Ngày tạo: <strong>{formatDateTime(order.createdAt)}</strong>
+                            </span>
+                            <span>
+                                Kho xuất: <strong>{order.fulfillmentWarehouseName}</strong>
+                            </span>
+                        </div>
                     </div>
                     <span className={`order-status-pill ${statusPillClass}`}>
                         {getOrderStatusLabel(order.status)}
@@ -283,21 +287,17 @@ function OrderResultPage() {
                                         <tr>
                                             <th>Sản phẩm</th>
                                             <th className="num">Đơn giá</th>
-                                            <th className="num">SL</th>
+                                            <th className="num--center">SL</th>
                                             <th className="num">Thành tiền</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {order.items.map((item) => (
                                             <tr key={item.productId}>
-                                                <td>
-                                                    <strong>{item.productNameSnapshot}</strong>
-                                                </td>
+                                                <td>{item.productNameSnapshot}</td>
                                                 <td className="num">{formatCurrency(item.unitPriceSnapshot)}</td>
-                                                <td className="num">{item.quantity}</td>
-                                                <td className="num">
-                                                    <strong>{formatCurrency(item.lineTotal)}</strong>
-                                                </td>
+                                                <td className="num--center">{item.quantity}</td>
+                                                <td className="num">{formatCurrency(item.lineTotal)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -305,13 +305,24 @@ function OrderResultPage() {
                             </div>
 
                             <div className="order-totals">
-                                {order.voucherCode && Number(order.discountAmount) > 0 && (
-                                    <div className="order-totals-discount">
-                                        Mã giảm giá {order.voucherCode}: -{formatCurrency(order.discountAmount)}
+                                <div className="order-totals-box">
+                                    {order.voucherCode && Number(order.discountAmount) > 0 && (
+                                        <div className="order-totals-row order-totals-discount">
+                                            <span className="order-totals-label">
+                                                Mã giảm giá{' '}
+                                                <span className="order-totals-code">{order.voucherCode}</span>
+                                            </span>
+                                            <span className="order-totals-amount">
+                                                -{formatCurrency(order.discountAmount)}
+                                            </span>
+                                        </div>
+                                    )}
+                                    <div className="order-totals-row order-totals-final">
+                                        <span className="order-totals-label">Tổng thanh toán</span>
+                                        <span className="order-totals-amount">
+                                            {formatCurrency(order.totalAmount)}
+                                        </span>
                                     </div>
-                                )}
-                                <div className="order-totals-final">
-                                    Tổng thanh toán: {formatCurrency(order.totalAmount)}
                                 </div>
                             </div>
                         </section>
@@ -377,10 +388,12 @@ function OrderResultPage() {
                                 <Link
                                     to="/orders"
                                     state={returnState}
+                                    className="order-btn order-btn--ghost"
                                     style={{
-                                        color: '#09090b',
-                                        fontWeight: 700,
-                                        textDecoration: 'underline',
+                                        padding: '7px 14px',
+                                        borderRadius: '8px',
+                                        fontSize: '13px',
+                                        fontWeight: 500,
                                     }}
                                 >
                                     Xem lịch sử mua hàng →

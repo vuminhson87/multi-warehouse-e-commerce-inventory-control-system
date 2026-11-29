@@ -33,9 +33,13 @@
 }
 
 .order-result-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     margin: 0;
     font-size: 14px;
-    color: #52525b;
+    line-height: 1.5;
+    color: #09090b;
 }
 
 .order-status-pill {
@@ -153,7 +157,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #52525b;
+    color: #09090b;
 }
 
 .order-info-grid {
@@ -175,14 +179,15 @@
 
 .order-info-label {
     font-size: 12px;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #71717a;
+    color: #09090b;
 }
 
 .order-info-val {
-    color: #09090b;
-    font-weight: 600;
+    color: #18181b;
+    font-weight: 400;
     line-height: 1.45;
 }
 
@@ -217,7 +222,7 @@
 .order-table td {
     padding: 12px;
     border-bottom: 1px solid #f4f4f5;
-    color: #18181b;
+    color: #09090b;
 }
 
 .order-table tbody tr:last-child td {
@@ -229,26 +234,74 @@
     white-space: nowrap;
 }
 
+.order-table .num--center {
+    text-align: center;
+    white-space: nowrap;
+}
+
 .order-totals {
-    margin-top: 16px;
-    padding-top: 14px;
+    margin-top: 14px;
+    padding: 14px 12px 0;
     border-top: 1px solid #e4e4e7;
     display: flex;
+    justify-content: flex-end;
+}
+
+.order-totals-box {
+    width: 100%;
+    max-width: 340px;
+    display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 6px;
+    gap: 8px;
+}
+
+.order-totals-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.order-totals-amount {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .order-totals-discount {
-    font-size: 14px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #52525b;
+}
+
+.order-totals-discount .order-totals-amount {
     font-weight: 600;
     color: #15803d;
 }
 
+.order-totals-code {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: #f4f4f5;
+    border: 1px solid #e4e4e7;
+    color: #18181b;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 .order-totals-final {
-    font-size: 16px;
-    font-weight: 700;
+    padding-top: 8px;
+    border-top: 1px dashed #e4e4e7;
+    font-size: 15px;
+    font-weight: 600;
     color: #09090b;
+}
+
+.order-totals-final .order-totals-amount {
+    font-size: 17px;
+    font-weight: 700;
 }
 
 /* Mock Demo Payment Card */

@@ -301,10 +301,10 @@ function AdminOrderProcessingPage() {
                             <table className="mgmt-table">
                                 <thead>
                                     <tr>
-                                        <th>Mã đơn</th>
+                                        <th className="num--center">Mã đơn</th>
                                         <th>Khách hàng</th>
                                         <th>Kho xử lý</th>
-                                        <th className="num">Số lượng</th>
+                                        <th className="num--center">Số lượng</th>
                                         <th className="num">Tổng tiền</th>
                                         <th>Ngày đặt</th>
                                         <th>Trạng thái</th>
@@ -314,10 +314,10 @@ function AdminOrderProcessingPage() {
                                 <tbody>
                                     {orders.map(order => (
                                         <tr key={order.id}>
-                                            <td>#{order.id}</td>
+                                            <td className="num--center">#{order.id}</td>
                                             <td>{order.customerUsername || '—'}</td>
                                             <td>{order.fulfillmentWarehouseName}</td>
-                                            <td className="num">{order.itemCount}</td>
+                                            <td className="num--center">{order.itemCount}</td>
                                             <td className="num">{formatCurrency(order.totalAmount)}</td>
                                             <td>{formatDateTime(order.createdAt)}</td>
                                             <td><span className={`mgmt-badge ${status === OrderStatus.PAID ? 'mgmt-badge--warning' : 'mgmt-badge--success'}`}>{getOrderStatusLabel(order.status)}</span></td>
@@ -373,11 +373,11 @@ function AdminOrderProcessingPage() {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="picking-list-title"
-                        style={{ padding: '24px 28px' }}
+                        style={{ padding: '16px 24px' }}
                     >
                         <div
                             className="mgmt-modal__head"
-                            style={{ paddingBottom: 14, borderBottom: '1px solid #f4f4f5' }}
+                            style={{ paddingBottom: 10, borderBottom: '1px solid #f4f4f5' }}
                         >
                             <h2 id="picking-list-title" className="mgmt-modal__title">
                                 Phiếu soạn hàng — Đơn #{pickingOrder.id}
@@ -392,41 +392,83 @@ function AdminOrderProcessingPage() {
                             </button>
                         </div>
 
-                        <div className="mgmt-modal__scroll" style={{ paddingTop: 14, paddingBottom: 6 }}>
-                            <p className="mgmt-note" style={{ marginTop: 0, marginBottom: 14, fontSize: 13 }}>
-                                Kho xuất: <strong>{pickingOrder.fulfillmentWarehouseName}</strong> · Khách hàng:{' '}
-                                <strong>{pickingOrder.customerUsername || '—'}</strong> · Ngày đặt:{' '}
-                                <strong>{formatDateTime(pickingOrder.createdAt)}</strong>
-                            </p>
-
-                            {pickingOrder.shippingAddress && (
-                                <div
-                                    style={{
-                                        background: '#fafafa',
-                                        border: '1px solid #e4e4e7',
-                                        borderRadius: '8px',
-                                        padding: '12px 16px',
-                                        marginBottom: '16px',
-                                        fontSize: '13px',
-                                        lineHeight: 1.6,
-                                        color: '#27272a',
-                                    }}
-                                >
-                                    <div>
-                                        <strong>Người nhận:</strong> {pickingOrder.shippingAddress.fullName} ·{' '}
-                                        <strong>SĐT:</strong> {pickingOrder.shippingAddress.phone}
+                        <div className="mgmt-modal__scroll" style={{ paddingTop: 12, paddingBottom: 4 }}>
+                            <div
+                                style={{
+                                    background: '#fafafa',
+                                    border: '1px solid #e4e4e7',
+                                    borderRadius: '8px',
+                                    padding: '12px 16px',
+                                    marginBottom: '16px',
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                                    gap: '10px 16px',
+                                }}
+                            >
+                                <div>
+                                    <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#09090b', marginBottom: '2px' }}>
+                                        Kho xuất
                                     </div>
-                                    <div>
-                                        <strong>Địa chỉ giao:</strong> {pickingOrder.shippingAddress.addressLine},{' '}
-                                        {pickingOrder.shippingAddress.province}
+                                    <div style={{ fontSize: '13px', color: '#18181b' }}>
+                                        {pickingOrder.fulfillmentWarehouseName || '—'}
                                     </div>
-                                    {pickingOrder.shippingAddress.note && (
-                                        <div style={{ color: '#71717a' }}>
-                                            <strong>Ghi chú:</strong> {pickingOrder.shippingAddress.note}
-                                        </div>
-                                    )}
                                 </div>
-                            )}
+                                <div>
+                                    <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#09090b', marginBottom: '2px' }}>
+                                        Khách hàng
+                                    </div>
+                                    <div style={{ fontSize: '13px', color: '#18181b' }}>
+                                        {pickingOrder.customerUsername || '—'}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#09090b', marginBottom: '2px' }}>
+                                        Ngày đặt
+                                    </div>
+                                    <div style={{ fontSize: '13px', color: '#18181b' }}>
+                                        {formatDateTime(pickingOrder.createdAt)}
+                                    </div>
+                                </div>
+
+                                {pickingOrder.shippingAddress && (
+                                    <>
+                                        <div>
+                                            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#09090b', marginBottom: '2px' }}>
+                                                Người nhận
+                                            </div>
+                                            <div style={{ fontSize: '13px', color: '#18181b' }}>
+                                                {pickingOrder.shippingAddress.fullName || '—'}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#09090b', marginBottom: '2px' }}>
+                                                Số điện thoại
+                                            </div>
+                                            <div style={{ fontSize: '13px', color: '#18181b' }}>
+                                                {pickingOrder.shippingAddress.phone || '—'}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#09090b', marginBottom: '2px' }}>
+                                                Địa chỉ giao
+                                            </div>
+                                            <div style={{ fontSize: '13px', color: '#18181b' }}>
+                                                {pickingOrder.shippingAddress.addressLine}, {pickingOrder.shippingAddress.province}
+                                            </div>
+                                        </div>
+                                        {pickingOrder.shippingAddress.note && (
+                                            <div style={{ gridColumn: '1 / -1' }}>
+                                                <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#09090b', marginBottom: '2px' }}>
+                                                    Ghi chú
+                                                </div>
+                                                <div style={{ fontSize: '13px', color: '#18181b' }}>
+                                                    {pickingOrder.shippingAddress.note}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
 
                             <div
                                 className="mgmt-table-wrap"
@@ -439,25 +481,25 @@ function AdminOrderProcessingPage() {
                                 <table className="mgmt-table mgmt-table--compact" style={{ minWidth: 520, fontSize: 13 }}>
                                     <thead>
                                         <tr>
-                                            <th style={{ padding: '10px 14px', fontSize: 11.5 }}>Mã SP</th>
-                                            <th style={{ padding: '10px 14px', fontSize: 11.5 }}>Sản phẩm</th>
-                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap' }}>SL cần lấy</th>
-                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap' }}>Đơn giá</th>
-                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, whiteSpace: 'nowrap' }}>Thành tiền</th>
+                                            <th style={{ padding: '10px 14px', fontSize: 11.5, fontWeight: 700, color: '#18181b' }}>Mã SP</th>
+                                            <th style={{ padding: '10px 14px', fontSize: 11.5, fontWeight: 700, color: '#18181b' }}>Sản phẩm</th>
+                                            <th className="num--center" style={{ padding: '10px 14px', fontSize: 11.5, fontWeight: 700, color: '#18181b', whiteSpace: 'nowrap' }}>SL cần lấy</th>
+                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, fontWeight: 700, color: '#18181b', whiteSpace: 'nowrap' }}>Đơn giá</th>
+                                            <th className="num" style={{ padding: '10px 14px', fontSize: 11.5, fontWeight: 700, color: '#18181b', whiteSpace: 'nowrap' }}>Thành tiền</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {pickingOrder.items.map((item) => (
                                             <tr key={item.productId}>
-                                                <td style={{ padding: '10px 14px', color: '#71717a' }}>#{item.productId}</td>
-                                                <td style={{ padding: '10px 14px', fontWeight: 500 }}>{item.productNameSnapshot}</td>
-                                                <td className="num" style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
-                                                    <strong>{item.quantity}</strong>
+                                                <td style={{ padding: '10px 14px' }}>#{item.productId}</td>
+                                                <td style={{ padding: '10px 14px' }}>{item.productNameSnapshot}</td>
+                                                <td className="num--center" style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
+                                                    {item.quantity}
                                                 </td>
                                                 <td className="num" style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
                                                     {formatCurrency(item.unitPriceSnapshot)}
                                                 </td>
-                                                <td className="num" style={{ padding: '10px 14px', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                                                <td className="num" style={{ padding: '10px 14px', whiteSpace: 'nowrap' }}>
                                                     {formatCurrency(item.lineTotal)}
                                                 </td>
                                             </tr>
@@ -476,7 +518,7 @@ function AdminOrderProcessingPage() {
                                     background: '#fafafa',
                                 }}
                             >
-                                <h3 style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#52525b' }}>
+                                <h3 style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#09090b' }}>
                                     Tiến độ giao / nhận hàng
                                 </h3>
 
@@ -606,10 +648,11 @@ function AdminOrderProcessingPage() {
                                             {trackingError}
                                         </p>
                                     )}
-                                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                    <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 2 }}>
                                         <button
                                             type="submit"
-                                            className="mgmt-btn mgmt-btn--primary mgmt-btn--sm"
+                                            className="mgmt-btn mgmt-btn--ghost mgmt-btn--sm"
+                                            style={{ padding: '0 14px', fontWeight: 500 }}
                                             disabled={trackingBusy}
                                         >
                                             {trackingBusy ? 'Đang lưu tiến độ…' : 'Cập nhật tiến độ'}
@@ -625,7 +668,7 @@ function AdminOrderProcessingPage() {
                             style={{
                                 justifyContent: 'space-between',
                                 alignItems: 'center',
-                                paddingTop: 16,
+                                paddingTop: 12,
                                 borderTop: '1px solid #f4f4f5',
                             }}
                         >

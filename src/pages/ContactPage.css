@@ -337,13 +337,13 @@
 
 .contact-submit-btn {
     margin-top: 16px;
-    padding: 13px 26px;
+    padding: 10px 22px;
     border: none;
     border-radius: 9999px;
     background-color: #09090b;
     color: #ffffff;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     cursor: pointer;

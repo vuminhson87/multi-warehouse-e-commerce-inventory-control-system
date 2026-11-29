@@ -315,8 +315,8 @@ function InventoryDashboardPage() {
                                     <tr>
                                         <th>Sản phẩm</th>
                                         {selectedWarehouse === 'all' && <th>Kho</th>}
-                                        <th className="num">Có thể bán</th>
-                                        <th className="num">Ngưỡng</th>
+                                        <th className="num--center">Có thể bán</th>
+                                        <th className="num--center">Ngưỡng</th>
                                         <th>Trạng thái</th>
                                     </tr>
                                 </thead>
@@ -338,8 +338,8 @@ function InventoryDashboardPage() {
                                                     )?.name ?? '—'}
                                                 </td>
                                             )}
-                                            <td className="num">{row.available}</td>
-                                            <td className="num">{row.threshold}</td>
+                                            <td className="num--center">{row.available}</td>
+                                            <td className="num--center">{row.threshold}</td>
                                             <td>
                                                 <StatusBadge status={row.status} />
                                             </td>
@@ -412,9 +412,9 @@ function InventoryDashboardPage() {
                                 <thead>
                                     <tr>
                                         <th>Sản phẩm</th>
-                                        <th className="num">Tồn thực tế</th>
-                                        <th className="num">Đang giữ</th>
-                                        <th className="num">Có thể bán</th>
+                                        <th className="num--center">Tồn thực tế</th>
+                                        <th className="num--center">Đang giữ</th>
+                                        <th className="num--center">Có thể bán</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -426,9 +426,9 @@ function InventoryDashboardPage() {
                                                     <span>{product.name}</span>
                                                 </div>
                                             </td>
-                                            <td className="num">{onHand}</td>
-                                            <td className="num">{reserved}</td>
-                                            <td className="num">{available}</td>
+                                            <td className="num--center">{onHand}</td>
+                                            <td className="num--center">{reserved}</td>
+                                            <td className="num--center">{available}</td>
                                         </tr>
                                     ))}
                                 </tbody>
@@ -462,9 +462,9 @@ function InventoryDashboardPage() {
                                     <tr>
                                         <th>Kho</th>
                                         <th>Sản phẩm</th>
-                                        <th className="num">Tồn thực tế</th>
-                                        <th className="num">Đang giữ</th>
-                                        <th className="num">Có thể bán</th>
+                                        <th className="num--center">Tồn thực tế</th>
+                                        <th className="num--center">Đang giữ</th>
+                                        <th className="num--center">Có thể bán</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -479,9 +479,9 @@ function InventoryDashboardPage() {
                                             <tr key={`${item.productId}-${item.warehouseId}`}>
                                                 <td>{warehouse?.name || 'Không xác định'}</td>
                                                 <td>{product?.name || item.productName || 'Không xác định'}</td>
-                                                <td className="num">{item.onHand}</td>
-                                                <td className="num">{item.reserved}</td>
-                                                <td className="num">
+                                                <td className="num--center">{item.onHand}</td>
+                                                <td className="num--center">{item.reserved}</td>
+                                                <td className="num--center">
                                                     {item.onHand - item.reserved}
                                                 </td>
                                             </tr>

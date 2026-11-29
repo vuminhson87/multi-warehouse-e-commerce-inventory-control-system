@@ -205,8 +205,8 @@ function AdminDashboardPage() {
                                     <tr>
                                         <th>Sản phẩm</th>
                                         <th>Kho</th>
-                                        <th className="num">Có thể bán</th>
-                                        <th className="num">Ngưỡng</th>
+                                        <th className="num--center">Có thể bán</th>
+                                        <th className="num--center">Ngưỡng</th>
                                         <th>Trạng thái</th>
                                     </tr>
                                 </thead>
@@ -226,10 +226,10 @@ function AdminDashboardPage() {
                                             <td style={{ whiteSpace: 'nowrap' }}>
                                                 {row.warehouse?.name ?? '—'}
                                             </td>
-                                            <td className="num">
+                                            <td className="num--center">
                                                 {row.available}
                                             </td>
-                                            <td className="num">
+                                            <td className="num--center">
                                                 {row.threshold}
                                             </td>
                                             <td>
@@ -329,8 +329,8 @@ function AdminDashboardPage() {
                                     <th>Sản phẩm</th>
                                     <th>Danh mục</th>
                                     <th className="num">Giá bán</th>
-                                    <th className="num">Tối đa 1 đơn</th>
-                                    <th className="num">Tổng khả dụng</th>
+                                    <th className="num--center">Tối đa 1 đơn</th>
+                                    <th className="num--center">Tổng khả dụng</th>
                                     <th>Trạng thái</th>
                                 </tr>
                             </thead>
@@ -365,10 +365,10 @@ function AdminDashboardPage() {
                                             <td className="num">
                                                 {formatPrice(product.price)}
                                             </td>
-                                            <td className="num">
+                                            <td className="num--center">
                                                 {formatNumber(maxSingleOrder)}
                                             </td>
-                                            <td className="num">
+                                            <td className="num--center">
                                                 {formatNumber(totalAvail)}
                                             </td>
                                             <td>
