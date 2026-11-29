@@ -41,6 +41,7 @@ import { confirmCustomerOrderReceived } from '../../src/modules/order/order.conf
 import {
     canAdvanceDeliveryStage,
     DeliveryStage,
+    getAllowedNextDeliveryStages,
 } from '../../src/modules/order/order.constants.js'
 import { addAdminOrderTrackingEvent } from '../../src/modules/order/order.tracking.service.js'
 import { validateAdminTrackingBody } from '../../src/modules/order/order.validator.js'
@@ -107,6 +108,48 @@ describe('Order delivery tracking progress', () => {
             AppError
         )
 
+        // Đúng tuần tự: PROCESSING_STARTED -> PACKED -> HANDED_TO_CARRIER -> IN_TRANSIT -> OUT_FOR_DELIVERY
+        expect(getAllowedNextDeliveryStages([DeliveryStage.PROCESSING_STARTED])).toEqual([
+            DeliveryStage.PACKED,
+        ])
+        expect(
+            getAllowedNextDeliveryStages([DeliveryStage.PROCESSING_STARTED, DeliveryStage.PACKED])
+        ).toEqual([DeliveryStage.HANDED_TO_CARRIER])
+        expect(
+            getAllowedNextDeliveryStages([
+                DeliveryStage.PROCESSING_STARTED,
+                DeliveryStage.PACKED,
+                DeliveryStage.HANDED_TO_CARRIER,
+            ])
+        ).toEqual([DeliveryStage.IN_TRANSIT])
+        expect(
+            getAllowedNextDeliveryStages([
+                DeliveryStage.PROCESSING_STARTED,
+                DeliveryStage.PACKED,
+                DeliveryStage.HANDED_TO_CARRIER,
+                DeliveryStage.IN_TRANSIT,
+            ])
+        ).toEqual([DeliveryStage.IN_TRANSIT, DeliveryStage.OUT_FOR_DELIVERY])
+        expect(
+            getAllowedNextDeliveryStages([
+                DeliveryStage.PROCESSING_STARTED,
+                DeliveryStage.OUT_FOR_DELIVERY,
+            ])
+        ).toEqual([])
+
+        // Chặn nhảy cóc & lặp mốc một lần & đi lùi
+        expect(
+            canAdvanceDeliveryStage(
+                [DeliveryStage.PROCESSING_STARTED],
+                DeliveryStage.HANDED_TO_CARRIER
+            )
+        ).toBe(false)
+        expect(
+            canAdvanceDeliveryStage(
+                [DeliveryStage.PROCESSING_STARTED, DeliveryStage.PACKED],
+                DeliveryStage.PACKED
+            )
+        ).toBe(false)
         expect(
             canAdvanceDeliveryStage(
                 [DeliveryStage.PROCESSING_STARTED, DeliveryStage.IN_TRANSIT],
@@ -119,6 +162,106 @@ describe('Order delivery tracking progress', () => {
                 DeliveryStage.PACKED
             )
         ).toBe(false)
+        expect(
+            canAdvanceDeliveryStage(
+                [DeliveryStage.PROCESSING_STARTED, DeliveryStage.OUT_FOR_DELIVERY],
+                DeliveryStage.OUT_FOR_DELIVERY
+            )
+        ).toBe(false)
+    })
+
+    it('rejects skipped stages, duplicate IN_TRANSIT, and updates after OUT_FOR_DELIVERY; auto-generates tracking code on HANDED_TO_CARRIER', async () => {
+        const actor = { id: 1, role: 'ADMIN', username: 'admin' }
+        tx.$queryRaw.mockResolvedValue([{ id: 88 }])
+
+        // 1. Chặn nhảy cóc từ PROCESSING_STARTED sang OUT_FOR_DELIVERY
+        tx.order.findUniqueOrThrow.mockResolvedValueOnce({
+            id: 88,
+            status: 'Processing',
+            fulfillmentWarehouseId: 1,
+            trackingEvents: [{ id: 1, stage: DeliveryStage.PROCESSING_STARTED, note: null, location: null, trackingCode: null }],
+        })
+        await expect(
+            addAdminOrderTrackingEvent(88, { stage: DeliveryStage.OUT_FOR_DELIVERY }, { actor })
+        ).rejects.toMatchObject({ code: ErrorCodes.INVALID_ORDER_STATE })
+
+        // 2. Tự sinh mã vận đơn khi bàn giao ĐVVC nếu bỏ trống
+        tx.order.findUniqueOrThrow.mockResolvedValueOnce({
+            id: 88,
+            status: 'Processing',
+            fulfillmentWarehouseId: 1,
+            trackingEvents: [
+                { id: 1, stage: DeliveryStage.PROCESSING_STARTED, note: null, location: null, trackingCode: null },
+                { id: 2, stage: DeliveryStage.PACKED, note: 'Đã đóng gói', location: 'Kho HCM', trackingCode: null },
+            ],
+        })
+        tx.orderTrackingEvent.create.mockImplementationOnce(async ({ data }) => ({
+            id: 3,
+            ...data,
+            createdAt: new Date('2026-11-29T12:00:00.000Z'),
+        }))
+        const handed = await addAdminOrderTrackingEvent(
+            88,
+            { stage: DeliveryStage.HANDED_TO_CARRIER },
+            { actor }
+        )
+        expect(handed.trackingCode).toMatch(/^MW-\d{4}-000088$/)
+
+        // 3. Chặn lặp IN_TRANSIT giống hệt chặng trước, nhưng cho phép khi có địa điểm mới
+        tx.order.findUniqueOrThrow.mockResolvedValueOnce({
+            id: 88,
+            status: 'Processing',
+            fulfillmentWarehouseId: 1,
+            trackingEvents: [
+                { id: 1, stage: DeliveryStage.PROCESSING_STARTED, note: null, location: null, trackingCode: null },
+                { id: 2, stage: DeliveryStage.PACKED, note: 'Đã đóng gói', location: null, trackingCode: null },
+                { id: 3, stage: DeliveryStage.HANDED_TO_CARRIER, note: 'Đã bàn giao', location: null, trackingCode: 'MW-2026-000088' },
+                { id: 4, stage: DeliveryStage.IN_TRANSIT, note: 'Đơn hàng đang được vận chuyển.', location: 'Kho phân loại HCM', trackingCode: 'MW-2026-000088' },
+            ],
+        })
+        await expect(
+            addAdminOrderTrackingEvent(
+                88,
+                { stage: DeliveryStage.IN_TRANSIT, location: 'Kho phân loại HCM' },
+                { actor }
+            )
+        ).rejects.toMatchObject({ code: ErrorCodes.INVALID_ORDER_STATE })
+
+        tx.order.findUniqueOrThrow.mockResolvedValueOnce({
+            id: 88,
+            status: 'Processing',
+            fulfillmentWarehouseId: 1,
+            trackingEvents: [
+                { id: 1, stage: DeliveryStage.PROCESSING_STARTED, note: null, location: null, trackingCode: null },
+                { id: 2, stage: DeliveryStage.PACKED, note: 'Đã đóng gói', location: null, trackingCode: null },
+                { id: 3, stage: DeliveryStage.HANDED_TO_CARRIER, note: 'Đã bàn giao', location: null, trackingCode: 'MW-2026-000088' },
+                { id: 4, stage: DeliveryStage.IN_TRANSIT, note: 'Đơn hàng đang được vận chuyển.', location: 'Kho phân loại HCM', trackingCode: 'MW-2026-000088' },
+            ],
+        })
+        tx.orderTrackingEvent.create.mockImplementationOnce(async ({ data }) => ({
+            id: 5,
+            ...data,
+            createdAt: new Date('2026-11-29T13:00:00.000Z'),
+        }))
+        const nextTransit = await addAdminOrderTrackingEvent(
+            88,
+            { stage: DeliveryStage.IN_TRANSIT, location: 'Bưu cục Quận 1' },
+            { actor }
+        )
+        expect(nextTransit.location).toBe('Bưu cục Quận 1')
+
+        // 4. Chặn thêm mốc mới khi đã đạt OUT_FOR_DELIVERY
+        tx.order.findUniqueOrThrow.mockResolvedValueOnce({
+            id: 88,
+            status: 'Processing',
+            fulfillmentWarehouseId: 1,
+            trackingEvents: [
+                { id: 5, stage: DeliveryStage.OUT_FOR_DELIVERY, note: 'Đang giao', location: null, trackingCode: 'MW-2026-000088' },
+            ],
+        })
+        await expect(
+            addAdminOrderTrackingEvent(88, { stage: DeliveryStage.OUT_FOR_DELIVERY }, { actor })
+        ).rejects.toMatchObject({ code: ErrorCodes.INVALID_ORDER_STATE })
     })
 
     it('records initial tracking event and audit log when transitioning Paid -> Processing', async () => {

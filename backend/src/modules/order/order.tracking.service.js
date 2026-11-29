@@ -2,7 +2,9 @@ import { runInTransaction } from '../../db/transaction.js'
 import { AppError, ErrorCodes } from '../../shared/errors.js'
 import { AuditAction, AuditTargetType, writeAdminAuditLog } from '../audit/audit.repository.js'
 import {
-    canAdvanceDeliveryStage,
+    DELIVERY_STAGE_RANK,
+    DeliveryStage,
+    getAllowedNextDeliveryStages,
     OrderStatus,
 } from './order.constants.js'
 import { parsePositiveIntId, validateAdminTrackingBody } from './order.validator.js'
@@ -33,7 +35,13 @@ export async function addAdminOrderTrackingEvent(
                 status: true,
                 fulfillmentWarehouseId: true,
                 trackingEvents: {
-                    select: { id: true, stage: true },
+                    select: {
+                        id: true,
+                        stage: true,
+                        note: true,
+                        location: true,
+                        trackingCode: true,
+                    },
                     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
                 },
             },
@@ -57,12 +65,55 @@ export async function addAdminOrderTrackingEvent(
             )
         }
 
-        const existingStages = (order.trackingEvents ?? []).map((event) => event.stage)
-        if (!canAdvanceDeliveryStage(existingStages, input.stage)) {
+        const existingEvents = order.trackingEvents ?? []
+        const existingStages = existingEvents.map((event) => event.stage)
+        const allowedNextStages = getAllowedNextDeliveryStages(existingStages)
+
+        if (allowedNextStages.length === 0) {
             throw new AppError(
                 ErrorCodes.INVALID_ORDER_STATE,
-                'Không thể cập nhật lùi về mốc vận chuyển trước đó.'
+                'Đơn hàng đã đạt mốc vận chuyển cuối cùng và đang chờ khách hàng xác nhận đã nhận hàng.'
             )
+        }
+
+        if (!allowedNextStages.includes(input.stage)) {
+            const maxRank = existingStages.reduce(
+                (max, stage) => Math.max(max, DELIVERY_STAGE_RANK[stage] ?? 0),
+                0
+            )
+            const nextRank = DELIVERY_STAGE_RANK[input.stage] ?? 0
+            const message =
+                nextRank <= maxRank
+                    ? 'Mốc vận chuyển này đã hoàn tất trước đó và không thể cập nhật lặp lại hoặc quay lùi.'
+                    : 'Vui lòng cập nhật tiến độ theo đúng thứ tự các mốc vận chuyển, không được bỏ qua bước trung gian.'
+            throw new AppError(ErrorCodes.INVALID_ORDER_STATE, message)
+        }
+
+        if (input.stage === DeliveryStage.IN_TRANSIT) {
+            const lastTransit = [...existingEvents]
+                .reverse()
+                .find((event) => event.stage === DeliveryStage.IN_TRANSIT)
+            if (lastTransit) {
+                const normalize = (value) => (value ?? '').trim().toLowerCase()
+                if (
+                    normalize(input.location) === normalize(lastTransit.location) &&
+                    normalize(input.note) === normalize(lastTransit.note)
+                ) {
+                    throw new AppError(
+                        ErrorCodes.INVALID_ORDER_STATE,
+                        'Chặng trung chuyển mới phải có địa điểm hoặc ghi chú khác với chặng liền trước.'
+                    )
+                }
+            }
+        }
+
+        const existingTrackingCode =
+            [...existingEvents].reverse().find((event) => event.trackingCode)?.trackingCode ?? null
+        let trackingCode = input.trackingCode
+        if (!trackingCode && input.stage === DeliveryStage.HANDED_TO_CARRIER) {
+            trackingCode =
+                existingTrackingCode ??
+                `MW-${new Date().getFullYear()}-${String(order.id).padStart(6, '0')}`
         }
 
         const created = await createOrderTrackingEvent(tx, {
@@ -70,7 +121,7 @@ export async function addAdminOrderTrackingEvent(
             stage: input.stage,
             note: input.note,
             location: input.location,
-            trackingCode: input.trackingCode,
+            trackingCode,
             actorUserId: actor?.id ?? null,
         })
 
@@ -84,7 +135,7 @@ export async function addAdminOrderTrackingEvent(
             metadata: {
                 stage: input.stage,
                 location: input.location,
-                trackingCode: input.trackingCode,
+                trackingCode,
             },
         })
 
