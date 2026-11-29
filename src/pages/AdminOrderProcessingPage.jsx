@@ -244,7 +244,7 @@ function AdminOrderProcessingPage() {
                             type="button"
                             role="tab"
                             aria-selected={status === OrderStatus.PAID}
-                            className={`mgmt-btn ${status === OrderStatus.PAID ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
+                            className={`mgmt-btn mgmt-btn--sm ${status === OrderStatus.PAID ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
                             onClick={() => changeStatus(OrderStatus.PAID)}
                         >
                             Chờ xử lý
@@ -253,7 +253,7 @@ function AdminOrderProcessingPage() {
                             type="button"
                             role="tab"
                             aria-selected={status === OrderStatus.PROCESSING}
-                            className={`mgmt-btn ${status === OrderStatus.PROCESSING ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
+                            className={`mgmt-btn mgmt-btn--sm ${status === OrderStatus.PROCESSING ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
                             onClick={() => changeStatus(OrderStatus.PROCESSING)}
                         >
                             Đang xử lý

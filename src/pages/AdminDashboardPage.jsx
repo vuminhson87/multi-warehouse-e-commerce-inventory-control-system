@@ -137,13 +137,13 @@ function AdminDashboardPage() {
                 </div>
 
                 <div className="mgmt-head__actions">
-                    <Link
-                        to="/admin/products/add"
-                        className="mgmt-btn mgmt-btn--primary"
+                    <button
+                        type="button"
+                        className="mgmt-btn mgmt-btn--ghost"
+                        onClick={() => setReloadKey(value => value + 1)}
                     >
-                        <LucideIcon name="plus" size={16} />
-                        Thêm sản phẩm
-                    </Link>
+                        Tải lại
+                    </button>
                 </div>
             </div>
 
@@ -223,7 +223,7 @@ function AdminDashboardPage() {
                                                     <span>{row.product.name}</span>
                                                 </div>
                                             </td>
-                                            <td>
+                                            <td style={{ whiteSpace: 'nowrap' }}>
                                                 {row.warehouse?.name ?? '—'}
                                             </td>
                                             <td className="num">

@@ -290,15 +290,15 @@ function AdminUsersPage() {
                 <div className="mgmt-head__actions">
                     <button
                         type="button"
-                        className="mgmt-btn mgmt-btn--primary"
+                        className="mgmt-btn mgmt-btn--primary mgmt-btn--sm"
                         onClick={openCreateManagerModal}
                     >
-                        <LucideIcon name="plus" size={16} />
+                        <LucideIcon name="plus" size={14} />
                         Tạo Quản lý kho
                     </button>
                     <button
                         type="button"
-                        className="mgmt-btn mgmt-btn--ghost"
+                        className="mgmt-btn mgmt-btn--ghost mgmt-btn--sm"
                         onClick={() => setRevision((v) => v + 1)}
                     >
                         Tải lại
@@ -313,7 +313,7 @@ function AdminUsersPage() {
                             type="button"
                             role="tab"
                             aria-selected={roleTab === 'CUSTOMER'}
-                            className={`mgmt-btn ${roleTab === 'CUSTOMER' ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
+                            className={`mgmt-btn mgmt-btn--sm ${roleTab === 'CUSTOMER' ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
                             onClick={() => updateQuery({ role: 'CUSTOMER' })}
                         >
                             Khách hàng
@@ -322,7 +322,7 @@ function AdminUsersPage() {
                             type="button"
                             role="tab"
                             aria-selected={roleTab === 'WAREHOUSE_MANAGER'}
-                            className={`mgmt-btn ${roleTab === 'WAREHOUSE_MANAGER' ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
+                            className={`mgmt-btn mgmt-btn--sm ${roleTab === 'WAREHOUSE_MANAGER' ? 'mgmt-btn--primary' : 'mgmt-btn--ghost'}`}
                             onClick={() => updateQuery({ role: 'WAREHOUSE_MANAGER' })}
                         >
                             Quản lý kho

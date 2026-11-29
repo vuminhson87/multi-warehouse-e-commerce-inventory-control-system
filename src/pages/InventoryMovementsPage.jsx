@@ -271,15 +271,17 @@ function InventoryMovementsPage() {
                                                 <td style={{ whiteSpace: 'nowrap' }}>
                                                     {formatDateTime(row.createdAt)}
                                                 </td>
-                                                {isAdmin && <td>{row.warehouseName}</td>}
+                                                {isAdmin && (
+                                                    <td style={{ whiteSpace: 'nowrap' }}>
+                                                        {row.warehouseName}
+                                                    </td>
+                                                )}
                                                 <td>
                                                     <div>
-                                                        <strong>{row.productName}</strong>
                                                         <div>
-                                                            <small style={{ color: 'var(--ui-muted)' }}>
-                                                                {row.sku}
-                                                            </small>
+                                                            <strong>{row.productName}</strong>
                                                         </div>
+                                                        <div>{row.sku}</div>
                                                     </div>
                                                 </td>
                                                 <td>
@@ -287,24 +289,16 @@ function InventoryMovementsPage() {
                                                         {meta.label}
                                                     </span>
                                                 </td>
-                                                <td className="num">
-                                                    <strong>{row.quantity}</strong>
-                                                </td>
+                                                <td className="num">{row.quantity}</td>
                                                 <td className="num">{row.onHandAfter}</td>
                                                 <td className="num">{row.reservedAfter}</td>
                                                 <td className="num">{row.availableAfter}</td>
                                                 <td>{row.orderId ? `#${row.orderId}` : '—'}</td>
                                                 <td>
                                                     <div>
-                                                        {row.actorUsername && (
-                                                            <div>
-                                                                <strong>{row.actorUsername}</strong>
-                                                            </div>
-                                                        )}
+                                                        {row.actorUsername && <div>{row.actorUsername}</div>}
                                                         {row.note ? (
-                                                            <small style={{ color: '#525252' }}>
-                                                                {row.note}
-                                                            </small>
+                                                            <div>{row.note}</div>
                                                         ) : (
                                                             !row.actorUsername && '—'
                                                         )}

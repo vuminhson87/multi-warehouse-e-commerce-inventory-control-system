@@ -130,10 +130,10 @@ function ProductManagementPage() {
 
                 <div className="mgmt-head__actions">
                     <Link
-                        className="mgmt-btn mgmt-btn--primary"
+                        className="mgmt-btn mgmt-btn--primary mgmt-btn--sm"
                         to="/admin/products/add"
                     >
-                        <LucideIcon name="plus" size={16} />
+                        <LucideIcon name="plus" size={14} />
                         Thêm sản phẩm
                     </Link>
                 </div>
@@ -228,7 +228,7 @@ function ProductManagementPage() {
                                         <td>
                                             <MgmtPicker
                                                 ariaLabel={`Trạng thái kinh doanh của ${product.name}`}
-                                                containerStyle={{ minWidth: 165 }}
+                                                containerStyle={{ width: 162 }}
                                                 triggerStyle={{ height: 34, fontSize: 13 }}
                                                 fixedMenu
                                                 disabled={pending}

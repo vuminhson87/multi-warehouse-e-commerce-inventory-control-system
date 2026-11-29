@@ -330,7 +330,7 @@ function InventoryDashboardPage() {
                                                 </div>
                                             </td>
                                             {selectedWarehouse === 'all' && (
-                                                <td>
+                                                <td style={{ whiteSpace: 'nowrap' }}>
                                                     {warehouses.find(
                                                         (w) =>
                                                             Number(w.id) ===

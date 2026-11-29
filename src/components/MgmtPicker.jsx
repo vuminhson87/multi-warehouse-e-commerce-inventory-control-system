@@ -83,28 +83,35 @@ export default function MgmtPicker({
         }
         if (triggerRef.current) {
             const rect = triggerRef.current.getBoundingClientRect()
+            const rawZoom = Number.parseFloat(getComputedStyle(document.documentElement).zoom)
+            const zoom = Number.isFinite(rawZoom) && rawZoom > 0 ? rawZoom : 1
+            const rectTop = rect.top / zoom
+            const rectBottom = rect.bottom / zoom
+            const rectLeft = rect.left / zoom
+            const rectWidth = rect.width / zoom
+            const viewportHeight = window.innerHeight / zoom
             const estimatedMenuHeight = searchable ? 245 : 195
-            const spaceBelow = window.innerHeight - rect.bottom
-            const openUp = spaceBelow < estimatedMenuHeight && rect.top > spaceBelow
+            const spaceBelow = viewportHeight - rectBottom
+            const openUp = spaceBelow < estimatedMenuHeight && rectTop > spaceBelow
 
             if (fixedMenu) {
                 setMenuPos(
                     openUp
                         ? {
-                              position: 'fixed',
-                              bottom: window.innerHeight - rect.top + 4,
-                              top: 'auto',
-                              left: rect.left,
-                              width: rect.width,
-                              right: 'auto',
-                          }
+                            position: 'fixed',
+                            bottom: viewportHeight - rectTop + 4,
+                            top: 'auto',
+                            left: rectLeft,
+                            width: rectWidth,
+                            right: 'auto',
+                        }
                         : {
-                              position: 'fixed',
-                              top: rect.bottom + 4,
-                              left: rect.left,
-                              width: rect.width,
-                              right: 'auto',
-                          }
+                            position: 'fixed',
+                            top: rectBottom + 4,
+                            left: rectLeft,
+                            width: rectWidth,
+                            right: 'auto',
+                        }
                 )
             } else {
                 setMenuPos(

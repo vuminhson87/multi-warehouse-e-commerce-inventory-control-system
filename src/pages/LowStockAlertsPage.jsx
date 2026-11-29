@@ -448,7 +448,7 @@ function LowStockAlertsPage() {
                                 <tbody>
                                     {alertPageRows.map(item => (
                                         <tr key={`${item.warehouseId}-${item.productId}`}>
-                                            <td>{item.warehouseName}</td>
+                                            <td style={{ whiteSpace: 'nowrap' }}>{item.warehouseName}</td>
                                             <td><div className="mgmt-product-cell">{item.product && <ProductThumb product={item.product} />}<span>{item.productName}</span></div></td>
                                             <td className="num">{item.onHand}</td>
                                             <td className="num">{item.reserved}</td>

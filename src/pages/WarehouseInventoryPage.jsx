@@ -449,10 +449,12 @@ function WarehouseInventoryPage() {
                                         <thead>
                                             <tr>
                                                 <th>Sản phẩm</th>
+                                                <th>Mã SKU</th>
+                                                <th>Danh mục</th>
                                                 <th className="num">Tồn thực tế</th>
                                                 <th className="num">Đang giữ</th>
                                                 <th className="num">Có thể bán</th>
-                                                <th>Thao tác</th>
+                                                <th style={{ width: '1%', whiteSpace: 'nowrap', paddingLeft: 28 }}>Thao tác</th>
                                             </tr>
                                         </thead>
 
@@ -471,25 +473,22 @@ function WarehouseInventoryPage() {
                                                                 {thumbProduct && (
                                                                     <ProductThumb product={thumbProduct} />
                                                                 )}
-                                                                <div className="mgmt-product-cell__info">
-                                                                    <span>
-                                                                        {item.productName}
-                                                                    </span>
-                                                                    {item.category && (
-                                                                        <small className="mgmt-product-cell__meta">
-                                                                            {item.category}
-                                                                        </small>
-                                                                    )}
-                                                                </div>
+                                                                <span>{item.productName}</span>
                                                             </div>
+                                                        </td>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                                            {item.sku || `#${item.productId}`}
+                                                        </td>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                                            {item.category || '—'}
                                                         </td>
                                                 <td className="num">{item.onHand}</td>
                                                 <td className="num">{item.reserved}</td>
                                                 <td className="num">{item.available}</td>
-                                                <td>
+                                                <td style={{ width: '1%', whiteSpace: 'nowrap', paddingLeft: 28 }}>
                                                     {canRestock ? (
                                                         isEditingRow ? (
-                                                            <form className="mgmt-head__actions" onSubmit={event => handleRestock(event, item.productId)}>
+                                                            <form className="mgmt-head__actions" style={{ flexWrap: 'nowrap' }} onSubmit={event => handleRestock(event, item.productId)}>
                                                                 <input
                                                                     type="number"
                                                                     className="mgmt-input"
@@ -520,7 +519,7 @@ function WarehouseInventoryPage() {
                                                                 </button>
                                                             </form>
                                                         ) : (
-                                                            <div className="mgmt-head__actions">
+                                                            <div className="mgmt-head__actions" style={{ flexWrap: 'nowrap' }}>
                                                                 <button
                                                                     type="button"
                                                                     className="mgmt-btn mgmt-btn--sm mgmt-btn--ghost"

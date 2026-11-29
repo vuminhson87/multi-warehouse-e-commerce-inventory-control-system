@@ -400,15 +400,15 @@ function PurchaseHistoryPage() {
 
                                 <div className="order-card__foot">
                                     <div className="order-card__total-row">
+                                        <span className="order-card__total">
+                                            Tổng tiền: {formatCurrency(order.totalAmount)}
+                                        </span>
                                         {order.discountAmount > 0 && (
                                             <span className="order-card__discount">
                                                 Đã giảm {formatCurrency(order.discountAmount)}
                                                 {order.voucherCode ? ` (${order.voucherCode})` : ''}
                                             </span>
                                         )}
-                                        <span className="order-card__total">
-                                            Tổng tiền: {formatCurrency(order.totalAmount)}
-                                        </span>
                                     </div>
 
                                     <div className="order-card__actions">

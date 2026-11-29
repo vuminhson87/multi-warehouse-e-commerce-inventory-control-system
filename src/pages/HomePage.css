@@ -27,6 +27,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: center;
     height: 100%;
+    background: #e9e4de;
     animation: home-hero-in 0.5s ease;
 }
 
