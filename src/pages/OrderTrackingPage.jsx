@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
+import DeliveryTimeline from '../components/DeliveryTimeline'
 import { useAuth } from '../context/AuthContext'
 import { useCustomerOrder } from '../hooks/useCustomerOrder.js'
 import { cancelOrderApi, confirmOrderReceivedApi } from '../services/orderApi.js'
 import { acquireActionKey, clearActionKey } from '../services/requestKeys.js'
 import {
+    DELIVERY_STAGE_RANK,
+    DeliveryStage,
     OrderStatus,
     PaymentResult,
     PAYMENT_RESULT_LABELS,
-    getDeliveryStageLabel,
     getOrderStatusLabel,
     formatCurrency,
     formatDateTime,
@@ -25,11 +27,24 @@ const PROGRESS_STEPS = [
 function OrderTrackingPage() {
     const { orderId } = useParams()
     const { currentUser, token, authLoading } = useAuth()
-    const { order, loading, error, reload } = useCustomerOrder(token, orderId)
+    const { order, loading, error, reload, silentReload } = useCustomerOrder(token, orderId)
     const [feedback, setFeedback] = useState(null)
     const [busy, setBusy] = useState(false)
     const [needsReconciliation, setNeedsReconciliation] = useState(false)
     const [confirmModal, setConfirmModal] = useState(null)
+
+    const shouldPollOrder =
+        order?.status === OrderStatus.PAID || order?.status === OrderStatus.PROCESSING
+
+    useEffect(() => {
+        if (!shouldPollOrder || busy) return undefined
+        const timer = window.setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                silentReload()
+            }
+        }, 5000)
+        return () => window.clearInterval(timer)
+    }, [shouldPollOrder, busy, silentReload])
 
     useEffect(() => {
         if (!confirmModal) return undefined
@@ -100,7 +115,12 @@ function OrderTrackingPage() {
     const isCancelled = order.status === OrderStatus.CANCELLED
     const isReconciling = Boolean(order.paymentInProgress) || needsReconciliation
     const canCancel = order.canCancel && !busy && !isReconciling
-    const canConfirmReceipt = isProcessing && !busy
+    const hasReachedOutForDelivery = (order.trackingEvents ?? []).some(
+        (event) =>
+            (DELIVERY_STAGE_RANK[event.stage] ?? 0) >=
+            DELIVERY_STAGE_RANK[DeliveryStage.OUT_FOR_DELIVERY]
+    )
+    const canConfirmReceipt = isProcessing && hasReachedOutForDelivery && !busy
 
     const currentStepIndex = PROGRESS_STEPS.findIndex(
         (step) => step.key === order.status
@@ -323,44 +343,27 @@ function OrderTrackingPage() {
                 </section>
 
                 <section className="order-tracking-card">
-                    <h2 className="order-tracking-card-title">Tiến độ giao / nhận hàng chi tiết</h2>
-                    {order.trackingEvents?.length > 0 ? (
-                        <ol className="order-tracking-timeline">
-                            {[...order.trackingEvents].reverse().map((event, idx) => (
-                                <li
-                                    key={event.id ?? `${event.stage}-${idx}`}
-                                    className={`order-tracking-event${
-                                        idx === 0 ? ' order-tracking-event--latest' : ''
-                                    }`}
-                                >
-                                    <div className="order-tracking-event-head">
-                                        <span className="order-tracking-event-title">
-                                            {getDeliveryStageLabel(event.stage)}
-                                        </span>
-                                        <span className="order-tracking-event-time">
-                                            {formatDateTime(event.createdAt)}
-                                        </span>
-                                    </div>
-                                    {event.note && (
-                                        <p className="order-tracking-event-note">{event.note}</p>
-                                    )}
-                                    {(event.location || event.trackingCode) && (
-                                        <p className="order-tracking-event-meta">
-                                            {event.location ? `Địa điểm: ${event.location}` : ''}
-                                            {event.location && event.trackingCode ? ' · ' : ''}
-                                            {event.trackingCode ? `Mã vận đơn: ${event.trackingCode}` : ''}
-                                        </p>
-                                    )}
-                                </li>
-                            ))}
-                        </ol>
-                    ) : (
-                        <p className="order-tracking-empty-text">
-                            {isCancelled
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
+                        <h2 className="order-tracking-card-title" style={{ margin: 0 }}>
+                            Tiến độ giao / nhận hàng chi tiết
+                        </h2>
+                        <button
+                            type="button"
+                            className="order-tracking-btn order-tracking-btn--ghost order-tracking-btn--sm"
+                            onClick={silentReload}
+                        >
+                            Làm mới
+                        </button>
+                    </div>
+                    <DeliveryTimeline
+                        events={order.trackingEvents}
+                        emptyClassName="order-tracking-empty-text"
+                        emptyText={
+                            isCancelled
                                 ? 'Đơn hàng đã hủy trước khi chuyển sang giai đoạn giao nhận.'
-                                : 'Chưa có cập nhật vận chuyển chi tiết. Tiến độ sẽ hiển thị sau khi kho bắt đầu xử lý đơn hàng.'}
-                        </p>
-                    )}
+                                : 'Chưa có cập nhật vận chuyển chi tiết. Tiến độ sẽ hiển thị sau khi kho bắt đầu xử lý đơn hàng.'
+                        }
+                    />
                 </section>
 
                 {isPendingPayment && (
@@ -473,7 +476,9 @@ function OrderTrackingPage() {
                         <div className="order-tracking-action-info">
                             <h2>Bạn đã nhận được hàng?</h2>
                             <p className="order-tracking-action-desc">
-                                Chỉ xác nhận sau khi bạn đã nhận đơn hàng. Xác nhận sẽ chuyển trạng thái đơn sang Hoàn tất.
+                                {hasReachedOutForDelivery
+                                    ? 'Đơn hàng đang được giao đến bạn. Chỉ xác nhận sau khi bạn đã nhận đủ hàng để chuyển đơn sang Hoàn tất.'
+                                    : 'Đơn hàng đang được kho chuẩn bị và vận chuyển. Nút xác nhận sẽ mở khi đơn chuyển sang trạng thái Đang giao đến bạn.'}
                             </p>
                         </div>
                         <button

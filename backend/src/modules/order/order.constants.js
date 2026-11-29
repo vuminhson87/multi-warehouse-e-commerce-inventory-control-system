@@ -113,13 +113,43 @@ export const DELIVERY_STAGE_DEFAULT_NOTES = Object.freeze({
     [DeliveryStage.DELIVERED]: 'Khách hàng đã xác nhận nhận hàng.',
 })
 
-export function canAdvanceDeliveryStage(existingStages = [], nextStage) {
-    if (!ADMIN_TRACKABLE_STAGES.includes(nextStage)) {
-        return false
-    }
+export const REPEATABLE_ADMIN_STAGES = Object.freeze([DeliveryStage.IN_TRANSIT])
+
+export function getAllowedNextDeliveryStages(existingStages = []) {
     const maxRank = existingStages.reduce(
         (max, stage) => Math.max(max, DELIVERY_STAGE_RANK[stage] ?? 0),
         0
     )
-    return DELIVERY_STAGE_RANK[nextStage] >= maxRank
+    const effectiveRank = Math.max(
+        maxRank,
+        DELIVERY_STAGE_RANK[DeliveryStage.PROCESSING_STARTED]
+    )
+
+    if (effectiveRank >= DELIVERY_STAGE_RANK[DeliveryStage.OUT_FOR_DELIVERY]) {
+        return []
+    }
+
+    const allowed = []
+    if (
+        effectiveRank === DELIVERY_STAGE_RANK[DeliveryStage.IN_TRANSIT] &&
+        REPEATABLE_ADMIN_STAGES.includes(DeliveryStage.IN_TRANSIT)
+    ) {
+        allowed.push(DeliveryStage.IN_TRANSIT)
+    }
+
+    const nextSequential = ADMIN_TRACKABLE_STAGES.find(
+        (stage) => DELIVERY_STAGE_RANK[stage] === effectiveRank + 1
+    )
+    if (nextSequential) {
+        allowed.push(nextSequential)
+    }
+
+    return allowed
+}
+
+export function canAdvanceDeliveryStage(existingStages = [], nextStage) {
+    if (!ADMIN_TRACKABLE_STAGES.includes(nextStage)) {
+        return false
+    }
+    return getAllowedNextDeliveryStages(existingStages).includes(nextStage)
 }

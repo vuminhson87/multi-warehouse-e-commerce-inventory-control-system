@@ -241,62 +241,7 @@
     line-height: 1.45;
 }
 
-/* Timeline */
-.order-tracking-timeline {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.order-tracking-event {
-    border-left: 2px solid #e4e4e7;
-    padding-left: 14px;
-}
-
-.order-tracking-event--latest {
-    border-left-color: #09090b;
-}
-
-.order-tracking-event-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 14px;
-}
-
-.order-tracking-event-title {
-    color: #52525b;
-    font-weight: 600;
-}
-
-.order-tracking-event--latest .order-tracking-event-title {
-    color: #09090b;
-    font-weight: 700;
-}
-
-.order-tracking-event-time {
-    color: #71717a;
-    font-size: 12.5px;
-}
-
-.order-tracking-event-note {
-    margin: 4px 0 0;
-    color: #3f3f46;
-    font-size: 13.5px;
-    line-height: 1.5;
-}
-
-.order-tracking-event-meta {
-    margin: 4px 0 0;
-    color: #71717a;
-    font-size: 12.5px;
-}
-
+/* Empty timeline message */
 .order-tracking-empty-text {
     margin: 0;
     color: #71717a;
