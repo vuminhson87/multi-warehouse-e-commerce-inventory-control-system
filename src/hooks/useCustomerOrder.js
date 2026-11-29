@@ -4,15 +4,31 @@ import { adaptOrder } from '../services/orderAdapter.js'
 
 export function useCustomerOrder(token, orderId) {
   const [revision, setRevision] = useState(0)
-  const requestKey = token && orderId ? `${token}:${orderId}:${revision}` : null
+  const baseKey = token && orderId ? `${token}:${orderId}` : null
+  const requestKey = baseKey ? `${baseKey}:${revision}` : null
 
   const [state, setState] = useState({
+    baseKey: null,
     key: null,
     order: null,
     error: null,
   })
 
   const reload = useCallback(() => setRevision(n => n + 1), [])
+
+  const silentReload = useCallback(() => {
+    if (!token || !orderId || !baseKey) return
+    getOrderDetailApi(token, orderId)
+      .then(data => {
+        setState(current => ({
+          ...current,
+          baseKey,
+          order: adaptOrder(data),
+          error: null,
+        }))
+      })
+      .catch(() => {})
+  }, [token, orderId, baseKey])
 
   useEffect(() => {
     let cancelled = false
@@ -24,6 +40,7 @@ export function useCustomerOrder(token, orderId) {
       .then(data => {
         if (!cancelled) {
           setState({
+            baseKey,
             key: requestKey,
             order: adaptOrder(data),
             error: null,
@@ -33,6 +50,7 @@ export function useCustomerOrder(token, orderId) {
       .catch(err => {
         if (!cancelled) {
           setState({
+            baseKey,
             key: requestKey,
             order: null,
             error: err,
@@ -41,17 +59,19 @@ export function useCustomerOrder(token, orderId) {
       })
 
     return () => { cancelled = true }
-  }, [token, orderId, requestKey])
+  }, [token, orderId, baseKey, requestKey])
 
   if (!requestKey) {
-    return { order: null, loading: false, error: null, reload }
+    return { order: null, loading: false, error: null, reload, silentReload }
   }
 
-  const loading = state.key !== requestKey
+  const hasCurrentOrder = state.baseKey === baseKey && state.order !== null
+  const loading = state.key !== requestKey && !hasCurrentOrder
   return {
     order: loading ? null : state.order,
     loading,
     error: loading ? null : state.error,
     reload,
+    silentReload,
   }
 }

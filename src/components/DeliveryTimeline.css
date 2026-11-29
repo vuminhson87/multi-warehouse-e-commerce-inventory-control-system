@@ -1,0 +1,151 @@
+.delivery-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.delivery-timeline__item {
+    position: relative;
+    padding-left: 24px;
+    padding-bottom: 14px;
+}
+
+.delivery-timeline--compact .delivery-timeline__item {
+    padding-left: 22px;
+    padding-bottom: 11px;
+}
+
+.delivery-timeline__item:last-child {
+    padding-bottom: 0;
+}
+
+/* Đường nối dọc từ tâm chấm hiện tại xuống tâm chấm ngay phía dưới (không thò đầu/đuôi) */
+.delivery-timeline__line {
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    bottom: -10px;
+    width: 2px;
+    background: #e4e4e7;
+    z-index: 1;
+}
+
+.delivery-timeline--compact .delivery-timeline__line {
+    top: 9px;
+    bottom: -9px;
+}
+
+.delivery-timeline__item--segment-active .delivery-timeline__line {
+    background: #22c55e;
+}
+
+.delivery-timeline__dot,
+.delivery-timeline__pulse {
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.delivery-timeline--compact .delivery-timeline__dot,
+.delivery-timeline--compact .delivery-timeline__pulse {
+    top: 4px;
+}
+
+.delivery-timeline__dot {
+    background: #d4d4d8;
+    z-index: 3;
+}
+
+.delivery-timeline__item--lit .delivery-timeline__dot {
+    background: #16a34a;
+}
+
+.delivery-timeline__pulse {
+    background: rgba(74, 222, 128, 0.45);
+    z-index: 2;
+    animation: delivery-dot-breathe 2s ease-in-out infinite;
+}
+
+@keyframes delivery-dot-breathe {
+    0%,
+    100% {
+        transform: scale(1.1);
+        opacity: 0.55;
+    }
+
+    50% {
+        transform: scale(2.05);
+        opacity: 0.16;
+    }
+}
+
+.delivery-timeline__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.delivery-timeline--compact .delivery-timeline__head {
+    font-size: 12.5px;
+}
+
+.delivery-timeline__title {
+    color: #71717a;
+    font-weight: 600;
+}
+
+.delivery-timeline__item--lit .delivery-timeline__title {
+    color: #27272a;
+}
+
+.delivery-timeline__item--latest .delivery-timeline__title {
+    color: #09090b;
+    font-weight: 700;
+}
+
+.delivery-timeline__time {
+    color: #71717a;
+    font-size: 12.5px;
+}
+
+.delivery-timeline--compact .delivery-timeline__time {
+    font-size: 12px;
+}
+
+.delivery-timeline__note {
+    margin: 4px 0 0;
+    color: #71717a;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.delivery-timeline--compact .delivery-timeline__note {
+    margin-top: 2px;
+    font-size: 12.5px;
+}
+
+.delivery-timeline__item--lit .delivery-timeline__note {
+    color: #3f3f46;
+}
+
+.delivery-timeline__item--latest .delivery-timeline__note {
+    color: #27272a;
+}
+
+.delivery-timeline__meta {
+    margin: 4px 0 0;
+    color: #71717a;
+    font-size: 12.5px;
+}
+
+.delivery-timeline--compact .delivery-timeline__meta {
+    margin-top: 2px;
+    font-size: 12px;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import DeliveryTimeline from '../components/DeliveryTimeline'
 import LucideIcon from '../components/LucideIcon'
 import MgmtPicker from '../components/MgmtPicker'
 import ProductPagination from '../components/ProductPagination'
@@ -11,6 +12,7 @@ import {
     OrderStatus,
     formatCurrency,
     formatDateTime,
+    getAllowedNextDeliveryStages,
     getDeliveryStageLabel,
     getOrderStatusLabel,
 } from '../constants/order'
@@ -55,8 +57,9 @@ function AdminOrderProcessingPage() {
     const submitting = useRef(false)
     const canManageOrders = ['ADMIN', 'WAREHOUSE_MANAGER'].includes(currentUser?.role)
     const isWarehouseManager = currentUser?.role === 'WAREHOUSE_MANAGER'
-    const requestKey = `${token ?? ''}:${currentUser?.role ?? ''}:${currentUser?.assignedWarehouseId ?? ''}:${status}:${page}:${revision}`
-    const currentResult = result?.requestKey === requestKey ? result : null
+    const baseKey = `${token ?? ''}:${currentUser?.role ?? ''}:${currentUser?.assignedWarehouseId ?? ''}:${status}:${page}`
+    const requestKey = `${baseKey}:${revision}`
+    const currentResult = result?.baseKey === baseKey ? result : null
     const orders = currentResult?.data?.orders ?? []
     const pagination = currentResult?.data?.pagination
 
@@ -65,13 +68,51 @@ function AdminOrderProcessingPage() {
         const controller = new AbortController()
         loadAdminOrders(token, page, status, controller.signal)
             .then(data => {
-                if (!controller.signal.aborted) setResult({ requestKey, data })
+                if (!controller.signal.aborted) setResult({ baseKey, requestKey, data })
             })
             .catch(error => {
-                if (!controller.signal.aborted) setResult({ requestKey, error })
+                if (!controller.signal.aborted) setResult({ baseKey, requestKey, error })
             })
         return () => controller.abort()
-    }, [token, canManageOrders, page, status, requestKey])
+    }, [token, canManageOrders, page, status, baseKey, requestKey])
+
+    useEffect(() => {
+        if (!token || !canManageOrders) return undefined
+        if (status !== OrderStatus.PROCESSING && status !== OrderStatus.COMPLETED) return undefined
+
+        const timer = window.setInterval(() => {
+            if (document.visibilityState !== 'visible') return
+            loadAdminOrders(token, page, status)
+                .then((data) => {
+                    setResult((prev) =>
+                        prev && prev.baseKey !== baseKey ? prev : { baseKey, requestKey, data }
+                    )
+                    setPickingOrder((current) => {
+                        if (!current) return current
+                        const refreshed = data.orders.find((item) => item.id === current.id)
+                        if (refreshed) return refreshed
+                        if (status === OrderStatus.PROCESSING && current.status === OrderStatus.PROCESSING) {
+                            loadAdminOrders(token, 1, OrderStatus.COMPLETED)
+                                .then((completedData) => {
+                                    const completedOrder = completedData.orders.find(
+                                        (item) => item.id === current.id
+                                    )
+                                    if (completedOrder) {
+                                        setPickingOrder((latest) =>
+                                            latest?.id === completedOrder.id ? completedOrder : latest
+                                        )
+                                    }
+                                })
+                                .catch(() => {})
+                        }
+                        return current
+                    })
+                })
+                .catch(() => {})
+        }, 5000)
+
+        return () => window.clearInterval(timer)
+    }, [token, canManageOrders, page, status, baseKey, requestKey])
 
     useEffect(() => {
         if (!token || !isWarehouseManager) return undefined
@@ -158,20 +199,23 @@ function AdminOrderProcessingPage() {
         }
     }
 
-    function openOrderModal(order) {
-        const events = order.trackingEvents ?? []
-        const maxRank = events.reduce(
-            (max, event) => Math.max(max, DELIVERY_STAGE_RANK[event.stage] ?? 0),
+    function pickSuggestedNextStage(events) {
+        const stages = events.map((event) => event.stage)
+        const allowed = getAllowedNextDeliveryStages(stages)
+        if (allowed.length === 0) return ''
+        const maxRank = stages.reduce(
+            (max, stage) => Math.max(max, DELIVERY_STAGE_RANK[stage] ?? 0),
             0
         )
-        const nextSuggested =
-            ADMIN_TRACKABLE_STAGES.find((s) => DELIVERY_STAGE_RANK[s] > maxRank) ??
-            ADMIN_TRACKABLE_STAGES.find((s) => DELIVERY_STAGE_RANK[s] >= maxRank) ??
-            DeliveryStage.OUT_FOR_DELIVERY
+        return allowed.find((stage) => DELIVERY_STAGE_RANK[stage] > maxRank) ?? allowed[0]
+    }
+
+    function openOrderModal(order) {
+        const events = order.trackingEvents ?? []
         const latestCode = [...events].reverse().find((e) => e.trackingCode)?.trackingCode ?? ''
 
         setPickingOrder(order)
-        setTrackingStage(nextSuggested)
+        setTrackingStage(pickSuggestedNextStage(events))
         setTrackingNote('')
         setTrackingLocation('')
         setTrackingCode(latestCode)
@@ -181,6 +225,7 @@ function AdminOrderProcessingPage() {
     async function handleAddTrackingEvent(event) {
         event.preventDefault()
         if (!pickingOrder || trackingBusy || pickingOrder.status !== OrderStatus.PROCESSING) return
+        if (!trackingStage) return
 
         setTrackingBusy(true)
         setTrackingError('')
@@ -191,15 +236,18 @@ function AdminOrderProcessingPage() {
                 location: trackingLocation,
                 trackingCode,
             })
+            const updatedEvents = [...(pickingOrder.trackingEvents ?? []), created]
             setPickingOrder((current) =>
                 current && current.id === pickingOrder.id
-                    ? {
-                          ...current,
-                          trackingEvents: [...(current.trackingEvents ?? []), created],
-                      }
+                    ? { ...current, trackingEvents: updatedEvents }
                     : current
             )
+            setTrackingStage(pickSuggestedNextStage(updatedEvents))
             setTrackingNote('')
+            setTrackingLocation('')
+            if (created.trackingCode) {
+                setTrackingCode(created.trackingCode)
+            }
             setFeedback({
                 text: `Đã cập nhật tiến độ đơn #${pickingOrder.id}: ${getDeliveryStageLabel(created.stage)}.`,
             })
@@ -508,7 +556,23 @@ function AdminOrderProcessingPage() {
                                 </table>
                             </div>
 
-                        {pickingOrder.status === OrderStatus.PROCESSING && (
+                        {(pickingOrder.status === OrderStatus.PROCESSING ||
+                            pickingOrder.status === OrderStatus.COMPLETED ||
+                            (pickingOrder.trackingEvents?.length ?? 0) > 0) && (() => {
+                            const existingEvents = pickingOrder.trackingEvents ?? []
+                            const reversedEvents = [...existingEvents].reverse()
+                            const isProcessingOrder = pickingOrder.status === OrderStatus.PROCESSING
+                            const isCompletedOrder = pickingOrder.status === OrderStatus.COMPLETED
+                            const allowedNextStages = isProcessingOrder
+                                ? getAllowedNextDeliveryStages(existingEvents.map((ev) => ev.stage))
+                                : []
+                            const latestTrackingCode =
+                                reversedEvents.find((ev) => ev.trackingCode)?.trackingCode ?? null
+                            const isRepeatingTransit =
+                                trackingStage === DeliveryStage.IN_TRANSIT &&
+                                existingEvents.some((ev) => ev.stage === DeliveryStage.IN_TRANSIT)
+
+                            return (
                             <div
                                 style={{
                                     border: '1px solid #e4e4e7',
@@ -518,49 +582,54 @@ function AdminOrderProcessingPage() {
                                     background: '#fafafa',
                                 }}
                             >
-                                <h3 style={{ margin: '0 0 10px', fontSize: 13.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#09090b' }}>
-                                    Tiến độ giao / nhận hàng
-                                </h3>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+                                    <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#09090b' }}>
+                                        Tiến độ giao / nhận hàng
+                                    </h3>
+                                    {latestTrackingCode && (
+                                        <span className="mgmt-badge mgmt-badge--muted" style={{ fontFamily: 'monospace', fontSize: 11.5 }}>
+                                            Mã vận đơn: {latestTrackingCode}
+                                        </span>
+                                    )}
+                                </div>
 
-                                {(pickingOrder.trackingEvents?.length ?? 0) > 0 ? (
-                                    <ul
+                                <DeliveryTimeline
+                                    events={existingEvents}
+                                    compact
+                                    emptyClassName="mgmt-note"
+                                    emptyText="Chưa có mốc vận chuyển bổ sung."
+                                />
+
+                                {isCompletedOrder ? (
+                                    <div
                                         style={{
-                                            listStyle: 'none',
-                                            margin: 0,
-                                            padding: 0,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            gap: '8px',
+                                            marginTop: 12,
+                                            padding: '10px 12px',
+                                            borderRadius: 6,
+                                            background: '#f0fdf4',
+                                            border: '1px solid #bbf7d0',
+                                            color: '#166534',
+                                            fontSize: 12.5,
+                                            fontWeight: 500,
                                         }}
                                     >
-                                        {pickingOrder.trackingEvents.map((ev, index) => (
-                                            <li
-                                                key={ev.id ?? `${ev.stage}-${index}`}
-                                                style={{
-                                                    fontSize: 12.5,
-                                                    paddingLeft: 10,
-                                                    borderLeft: '2px solid #171717',
-                                                }}
-                                            >
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                                                    <strong>{getDeliveryStageLabel(ev.stage)}</strong>
-                                                    <span style={{ color: '#737373' }}>{formatDateTime(ev.createdAt)}</span>
-                                                </div>
-                                                {ev.note && <div style={{ color: '#404040' }}>{ev.note}</div>}
-                                                {(ev.location || ev.trackingCode) && (
-                                                    <div style={{ color: '#737373' }}>
-                                                        {ev.location ? `Địa điểm: ${ev.location}` : ''}
-                                                        {ev.location && ev.trackingCode ? ' · ' : ''}
-                                                        {ev.trackingCode ? `Mã vận đơn: ${ev.trackingCode}` : ''}
-                                                    </div>
-                                                )}
-                                            </li>
-                                        ))}
-                                    </ul>
+                                        Giao hàng đã hoàn tất — Khách hàng đã xác nhận đã nhận hàng.
+                                    </div>
+                                ) : !isProcessingOrder ? null : allowedNextStages.length === 0 ? (
+                                    <div
+                                        style={{
+                                            marginTop: 12,
+                                            padding: '10px 12px',
+                                            borderRadius: 6,
+                                            background: '#f0fdf4',
+                                            border: '1px solid #bbf7d0',
+                                            color: '#166534',
+                                            fontSize: 12.5,
+                                        }}
+                                    >
+                                        Đơn hàng đã đạt mốc vận chuyển cuối (Đang giao đến bạn) và đang chờ khách hàng xác nhận đã nhận hàng.
+                                    </div>
                                 ) : (
-                                    <p className="mgmt-note" style={{ marginTop: 0 }}>Chưa có mốc vận chuyển bổ sung.</p>
-                                )}
-
                                 <form
                                     onSubmit={handleAddTrackingEvent}
                                     style={{
@@ -574,30 +643,26 @@ function AdminOrderProcessingPage() {
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                                         <div>
                                             <label htmlFor="tracking-stage-select" style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-                                                Mốc tiến độ mới
+                                                Mốc tiến độ tiếp theo
                                             </label>
                                             <MgmtPicker
                                                 id="tracking-stage-select"
-                                                ariaLabel="Mốc tiến độ mới"
+                                                ariaLabel="Mốc tiến độ tiếp theo"
                                                 containerStyle={{ width: '100%' }}
                                                 value={trackingStage}
-                                                options={ADMIN_TRACKABLE_STAGES.map((stageOption) => {
-                                                    const currentMax = (pickingOrder.trackingEvents ?? []).reduce(
-                                                        (max, ev) => Math.max(max, DELIVERY_STAGE_RANK[ev.stage] ?? 0),
-                                                        0
-                                                    )
-                                                    return {
-                                                        value: stageOption,
-                                                        label: getDeliveryStageLabel(stageOption),
-                                                        disabled: DELIVERY_STAGE_RANK[stageOption] < currentMax,
-                                                    }
-                                                })}
+                                                options={ADMIN_TRACKABLE_STAGES.map((stageOption) => ({
+                                                    value: stageOption,
+                                                    label: getDeliveryStageLabel(stageOption),
+                                                    disabled: !allowedNextStages.includes(stageOption),
+                                                }))}
                                                 onChange={(val) => setTrackingStage(val)}
                                             />
                                         </div>
                                         <div>
                                             <label htmlFor="tracking-code-input" style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-                                                Mã vận đơn (tuỳ chọn)
+                                                {trackingStage === DeliveryStage.HANDED_TO_CARRIER
+                                                    ? 'Mã vận đơn (tự sinh nếu bỏ trống)'
+                                                    : 'Mã vận đơn (tuỳ chọn)'}
                                             </label>
                                             <input
                                                 id="tracking-code-input"
@@ -605,7 +670,11 @@ function AdminOrderProcessingPage() {
                                                 className="mgmt-input"
                                                 style={{ width: '100%' }}
                                                 maxLength={64}
-                                                placeholder="VD: GHN-884120"
+                                                placeholder={
+                                                    trackingStage === DeliveryStage.HANDED_TO_CARRIER
+                                                        ? `VD: GHN-884120 (hoặc để trống tự sinh MW-...)`
+                                                        : 'VD: GHN-884120'
+                                                }
                                                 value={trackingCode}
                                                 onChange={(e) => setTrackingCode(e.target.value)}
                                             />
@@ -614,7 +683,7 @@ function AdminOrderProcessingPage() {
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                                         <div>
                                             <label htmlFor="tracking-location-input" style={{ display: 'block', fontSize: 12, fontWeight: 600, marginBottom: 4 }}>
-                                                Địa điểm (tuỳ chọn)
+                                                {isRepeatingTransit ? 'Địa điểm / bưu cục mới' : 'Địa điểm (tuỳ chọn)'}
                                             </label>
                                             <input
                                                 id="tracking-location-input"
@@ -622,7 +691,11 @@ function AdminOrderProcessingPage() {
                                                 className="mgmt-input"
                                                 style={{ width: '100%' }}
                                                 maxLength={160}
-                                                placeholder="VD: Kho phân loại HCM"
+                                                placeholder={
+                                                    isRepeatingTransit
+                                                        ? 'Nhập bưu cục / kho trung chuyển mới...'
+                                                        : 'VD: Kho phân loại HCM'
+                                                }
                                                 value={trackingLocation}
                                                 onChange={(e) => setTrackingLocation(e.target.value)}
                                             />
@@ -637,12 +710,21 @@ function AdminOrderProcessingPage() {
                                                 className="mgmt-input"
                                                 style={{ width: '100%' }}
                                                 maxLength={255}
-                                                placeholder="Mô tả chi tiết..."
+                                                placeholder={
+                                                    isRepeatingTransit
+                                                        ? 'Mô tả chặng trung chuyển mới...'
+                                                        : 'Mô tả chi tiết...'
+                                                }
                                                 value={trackingNote}
                                                 onChange={(e) => setTrackingNote(e.target.value)}
                                             />
                                         </div>
                                     </div>
+                                    {isRepeatingTransit && (
+                                        <p style={{ margin: 0, color: '#52525b', fontSize: 12 }}>
+                                            Để thêm chặng trung chuyển, vui lòng nhập địa điểm bưu cục hoặc ghi chú khác với chặng liền trước.
+                                        </p>
+                                    )}
                                     {trackingError && (
                                         <p role="alert" style={{ margin: 0, color: '#dc2626', fontSize: 13 }}>
                                             {trackingError}
@@ -653,14 +735,16 @@ function AdminOrderProcessingPage() {
                                             type="submit"
                                             className="mgmt-btn mgmt-btn--ghost mgmt-btn--sm"
                                             style={{ padding: '0 14px', fontWeight: 500 }}
-                                            disabled={trackingBusy}
+                                            disabled={trackingBusy || !trackingStage}
                                         >
                                             {trackingBusy ? 'Đang lưu tiến độ…' : 'Cập nhật tiến độ'}
                                         </button>
                                     </div>
                                 </form>
+                                )}
                             </div>
-                        )}
+                            )
+                        })()}
                         </div>
 
                         <div
