@@ -233,7 +233,7 @@ function ProductDetailContent({ productId }) {
                                 <LucideIcon
                                     name="heart"
                                     size={20}
-                                    fill={liked ? '#111111' : 'none'}
+                                    fill={liked ? '#f43f5e' : 'none'}
                                 />
                             </button>
                         </div>
