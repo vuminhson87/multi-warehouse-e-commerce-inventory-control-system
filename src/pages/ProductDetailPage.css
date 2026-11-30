@@ -192,12 +192,23 @@
     border-radius: 9999px;
     background: #ffffff;
     cursor: pointer;
-    transition: background 0.2s ease;
+    transform: scale(1);
+    transition:
+        background-color 220ms ease,
+        color 220ms ease,
+        border-color 220ms ease,
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-.pd-wish:hover,
-.pd-wish.is-active {
+.pd-wish:hover {
     background: var(--ui-hover);
+    transform: scale(1.06);
+}
+
+.pd-wish.is-active {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: #f43f5e;
 }
 
 .pd-unavailable {
