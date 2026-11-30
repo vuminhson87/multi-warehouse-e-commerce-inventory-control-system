@@ -2,20 +2,20 @@
 
 .scw-fab-wrap {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 16px;
+  bottom: 18px;
   z-index: 56;
 }
 
 .scw-fab-btn {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  border: 2.5px solid #2563eb;
-  padding: 4px;
-  background: #ffffff;
-  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.34);
+  border: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.34);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -25,7 +25,7 @@
 
 .scw-fab-btn:hover {
   transform: scale(1.07) translateY(-2px);
-  box-shadow: 0 14px 30px rgba(14, 165, 233, 0.44);
+  box-shadow: 0 14px 28px rgba(14, 165, 233, 0.44);
 }
 
 .scw-fab-core {
@@ -40,13 +40,13 @@
 
 .scw-online-dot {
   position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 15px;
-  height: 15px;
+  right: 1px;
+  bottom: 1px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   background-color: #22c55e;
-  border: 2.5px solid #ffffff;
+  border: 2px solid #ffffff;
 }
 
 .scw-unread-badge {

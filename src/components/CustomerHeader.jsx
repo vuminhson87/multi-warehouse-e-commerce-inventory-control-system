@@ -77,12 +77,22 @@ function CustomerHeader() {
     const [profileFeedback, setProfileFeedback] = useState(null)
     const [isRegisterOpen, setIsRegisterOpen] = useState(false)
     const [registeredUsername, setRegisteredUsername] = useState('')
+    const [isScrolled, setIsScrolled] = useState(false)
     const menuBtnRef = useRef(null)
     const drawerCloseBtnRef = useRef(null)
 
     const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0)
 
-    // Escape đóng ngăn kéo; khóa cuộn nền khi ngăn kéo đang mở; quản lý focus.
+    useEffect(() => {
+        const handleScroll = () => {
+            setIsScrolled(window.scrollY > 8)
+        }
+        handleScroll()
+        window.addEventListener('scroll', handleScroll, { passive: true })
+        return () => window.removeEventListener('scroll', handleScroll)
+    }, [])
+
+    // Escape đóng ngăn kéo; khóa cuộn gốc trang để không làm mất sticky header; quản lý focus.
     useEffect(() => {
         if (!activeDrawer) return undefined
 
@@ -101,12 +111,12 @@ function CustomerHeader() {
             }
         }
         window.addEventListener('keydown', onKeyDown)
-        const previousOverflow = document.body.style.overflow
-        document.body.style.overflow = 'hidden'
+        const previousOverflow = document.documentElement.style.overflow
+        document.documentElement.style.overflow = 'hidden'
 
         return () => {
             window.removeEventListener('keydown', onKeyDown)
-            document.body.style.overflow = previousOverflow
+            document.documentElement.style.overflow = previousOverflow
         }
     }, [activeDrawer, setIsDrawerOpen])
 
@@ -323,6 +333,22 @@ function CustomerHeader() {
                                         {wishlistIds.length}
                                     </span>
                                 )}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => handleNavigateAndClose('/#video-showcase')}
+                                className={`atelier-dash-link ch-menu-link ${
+                                    location.pathname === '/' &&
+                                    location.hash === '#video-showcase'
+                                        ? 'is-active'
+                                        : ''
+                                }`}
+                            >
+                                <span className="atelier-dash-link-left">
+                                    <LucideIcon name="play-circle" size={20} strokeWidth={1.75} />
+                                    <span>Video trải nghiệm</span>
+                                </span>
                             </button>
 
                             <button
@@ -988,7 +1014,7 @@ function CustomerHeader() {
             {/* ===================================================================== */}
             {/* THANH ĐIỀU HƯỚNG TRÊN CÙNG (TOP NAVIGATION)                           */}
             {/* ===================================================================== */}
-            <header className="ch-header">
+            <header className={`ch-header${isScrolled ? ' is-scrolled' : ''}`}>
                 <div className="ch-inner">
                     <div className="ch-brand-group">
                         <button
@@ -1034,6 +1060,27 @@ function CustomerHeader() {
                         >
                             <LucideIcon name="package" size={20} strokeWidth={1.75} />
                             <span>Sản phẩm</span>
+                        </Link>
+                        <Link
+                            to="/#video-showcase"
+                            onClick={(event) => {
+                                closeAllDrawers()
+                                if (location.pathname === '/') {
+                                    event.preventDefault()
+                                    document
+                                        .getElementById('video-showcase')
+                                        ?.scrollIntoView({ behavior: 'smooth' })
+                                }
+                            }}
+                            className={`ch-nav__link ${
+                                location.pathname === '/' &&
+                                location.hash === '#video-showcase'
+                                    ? 'is-active'
+                                    : ''
+                            }`}
+                        >
+                            <LucideIcon name="play-circle" size={20} strokeWidth={1.75} />
+                            <span>Video trải nghiệm</span>
                         </Link>
                         <Link
                             to="/contact"

@@ -1,37 +1,37 @@
 /* Floating 7-color Lucky Wheel Widget (stacked cleanly above Support Chat button) */
 .lucky-wheel-fab-wrap {
   position: fixed;
-  right: 24px;
-  bottom: 106px;
+  right: 16px;
+  bottom: 84px;
   z-index: 55;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
 }
 
 .lucky-wheel-fab-badge {
   background: linear-gradient(135deg, #111827, #312e81);
   color: #ffffff;
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  padding: 5px 11px;
+  padding: 4px 9px;
   border-radius: 999px;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.28);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.24);
   white-space: nowrap;
   pointer-events: none;
 }
 
 .lucky-wheel-fab-shell {
   position: relative;
-  width: 70px;
-  height: 70px;
+  width: 54px;
+  height: 54px;
 }
 
 .lucky-wheel-fab-btn {
-  width: 70px;
-  height: 70px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   border: 3px solid #ffffff;
   padding: 4px;
