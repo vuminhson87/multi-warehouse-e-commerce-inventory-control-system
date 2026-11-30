@@ -5,17 +5,31 @@
     top: 0;
     z-index: 30;
     width: 100%;
-    background: rgba(255, 255, 255, 0.68);
-    backdrop-filter: blur(18px) saturate(165%);
-    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    isolation: isolate;
+    background: transparent;
     border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-    transition: background-color 240ms ease, box-shadow 240ms ease, border-color 240ms ease !important;
+    transition: box-shadow 240ms ease, border-color 240ms ease !important;
+}
+
+.customer-shell .ch-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    pointer-events: none;
+    transition: background-color 240ms ease !important;
 }
 
 .customer-shell .ch-header.is-scrolled {
-    background: rgba(248, 250, 252, 0.62);
     border-bottom-color: rgba(15, 23, 42, 0.1);
     box-shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+}
+
+.customer-shell .ch-header.is-scrolled::before {
+    background: rgba(248, 250, 252, 0.78);
 }
 
 .ch-inner {
