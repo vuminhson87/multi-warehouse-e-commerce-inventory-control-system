@@ -331,6 +331,19 @@ export default function LucideIcon({
                     <path d="M13 11v2" />
                 </svg>
             )
+        case 'play':
+            return (
+                <svg {...commonProps}>
+                    <polygon points="6 3 20 12 6 21 6 3" />
+                </svg>
+            )
+        case 'play-circle':
+            return (
+                <svg {...commonProps}>
+                    <circle cx="12" cy="12" r="10" />
+                    <polygon points="10 8 16 12 10 16 10 8" />
+                </svg>
+            )
         default:
             return null
     }
