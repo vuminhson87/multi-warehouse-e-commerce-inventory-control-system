@@ -50,7 +50,7 @@ export async function generateAutoBotReply(
     return {
       topic: 'POLICY',
       reply:
-        'Chính sách Multi-Warehouse:\n' +
+        'Chính sách SATQ Nexus:\n' +
         '• Xử lý đơn đa kho: Mỗi đơn hàng được chọn 1 kho gần/đủ hàng nhất (HCM, Hà Nội, Đà Nẵng) giao trọn gói.\n' +
         '• Giữ chỗ tồn kho: Tự động giữ hàng 15 phút khi chờ thanh toán.\n' +
         '• Hủy đơn & hoàn mã: Khách tự hủy khi đơn Chờ thanh toán hoặc Đã thanh toán; tồn kho và mã giảm giá còn hạn sẽ hoàn trả ngay.\n' +
@@ -73,7 +73,7 @@ export async function generateAutoBotReply(
     return {
       topic: 'WAREHOUSES',
       reply:
-        'Hệ thống 3 trung tâm kho vận của Multi-Warehouse:\n' +
+        'Hệ thống 3 trung tâm kho vận của SATQ Nexus:\n' +
         '1. Miền Bắc (HN) — Kho BN A/B Mega SOC: KCN VSIP, Từ Sơn, Bắc Ninh.\n' +
         '2. Miền Trung (DN) — Kho Đà Nẵng SOC: KCN Hòa Cầm, Cẩm Lệ, Đà Nẵng.\n' +
         '3. Miền Nam (HCM) — Kho HCM Mega SOC: KCN Tân Phú Trung, Củ Chi, TP. HCM.\n' +
@@ -122,11 +122,11 @@ export async function generateAutoBotReply(
       isActive: true,
       ...(normalizedQuery
         ? {
-            OR: [
-              { name: { contains: normalizedQuery, mode: 'insensitive' } },
-              { category: { contains: normalizedQuery, mode: 'insensitive' } },
-            ],
-          }
+          OR: [
+            { name: { contains: normalizedQuery, mode: 'insensitive' } },
+            { category: { contains: normalizedQuery, mode: 'insensitive' } },
+          ],
+        }
         : {}),
     }
 
@@ -162,7 +162,7 @@ export async function generateAutoBotReply(
   return {
     topic: 'GENERAL',
     reply:
-      'Xin chào! Mình là Trợ lý tự động Multi-Warehouse. Bạn hãy chọn một chủ đề nhanh (Chính sách, Sản phẩm, Đơn hàng, Mã giảm giá) hoặc chọn "Chat với Quản lý kho" để trao đổi trực tiếp với nhân viên kho nhé!',
+      'Xin chào! Mình là Trợ lý tự động SATQ Nexus. Bạn hãy chọn một chủ đề nhanh (Chính sách, Sản phẩm, Đơn hàng, Mã giảm giá) hoặc chọn "Chat với Quản lý kho" để trao đổi trực tiếp với nhân viên kho nhé!',
   }
 }
 

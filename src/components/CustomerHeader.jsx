@@ -249,9 +249,8 @@ function CustomerHeader() {
             {/* MENU DRAWER BÊN TRÁI (THEO REF-02)                                     */}
             {/* ===================================================================== */}
             <aside
-                className={`atelier-dashboard-drawer ch-menu-drawer ${
-                    activeDrawer === 'dashboard' ? 'is-open' : ''
-                }`}
+                className={`atelier-dashboard-drawer ch-menu-drawer ${activeDrawer === 'dashboard' ? 'is-open' : ''
+                    }`}
                 aria-label="Menu điều hướng"
                 inert={activeDrawer !== 'dashboard'}
             >
@@ -278,9 +277,8 @@ function CustomerHeader() {
                             <button
                                 type="button"
                                 onClick={() => handleNavigateAndClose('/')}
-                                className={`atelier-dash-link ch-menu-link ${
-                                    location.pathname === '/' ? 'is-active' : ''
-                                }`}
+                                className={`atelier-dash-link ch-menu-link ${location.pathname === '/' ? 'is-active' : ''
+                                    }`}
                             >
                                 <span className="atelier-dash-link-left">
                                     <LucideIcon name="home" size={20} strokeWidth={1.75} />
@@ -291,11 +289,10 @@ function CustomerHeader() {
                             <button
                                 type="button"
                                 onClick={() => handleNavigateAndClose('/products')}
-                                className={`atelier-dash-link ch-menu-link ${
-                                    location.pathname === '/products' && !location.search
+                                className={`atelier-dash-link ch-menu-link ${location.pathname === '/products' && !location.search
                                         ? 'is-active'
                                         : ''
-                                }`}
+                                    }`}
                             >
                                 <span className="atelier-dash-link-left">
                                     <LucideIcon name="package" size={20} strokeWidth={1.75} />
@@ -306,9 +303,8 @@ function CustomerHeader() {
                             <button
                                 type="button"
                                 onClick={() => handleNavigateAndClose('/cart')}
-                                className={`atelier-dash-link ch-menu-link ${
-                                    location.pathname === '/cart' ? 'is-active' : ''
-                                }`}
+                                className={`atelier-dash-link ch-menu-link ${location.pathname === '/cart' ? 'is-active' : ''
+                                    }`}
                             >
                                 <span className="atelier-dash-link-left">
                                     <LucideIcon name="shopping-cart" size={20} strokeWidth={1.75} />
@@ -338,12 +334,11 @@ function CustomerHeader() {
                             <button
                                 type="button"
                                 onClick={() => handleNavigateAndClose('/#video-showcase')}
-                                className={`atelier-dash-link ch-menu-link ${
-                                    location.pathname === '/' &&
-                                    location.hash === '#video-showcase'
+                                className={`atelier-dash-link ch-menu-link ${location.pathname === '/' &&
+                                        location.hash === '#video-showcase'
                                         ? 'is-active'
                                         : ''
-                                }`}
+                                    }`}
                             >
                                 <span className="atelier-dash-link-left">
                                     <LucideIcon name="play-circle" size={20} strokeWidth={1.75} />
@@ -354,9 +349,8 @@ function CustomerHeader() {
                             <button
                                 type="button"
                                 onClick={() => handleNavigateAndClose('/contact')}
-                                className={`atelier-dash-link ch-menu-link ${
-                                    location.pathname === '/contact' ? 'is-active' : ''
-                                }`}
+                                className={`atelier-dash-link ch-menu-link ${location.pathname === '/contact' ? 'is-active' : ''
+                                    }`}
                             >
                                 <span className="atelier-dash-link-left">
                                     <LucideIcon name="phone" size={20} strokeWidth={1.75} />
@@ -388,11 +382,10 @@ function CustomerHeader() {
                                     }
                                     handleNavigateAndClose('/orders')
                                 }}
-                                className={`atelier-dash-link ch-menu-link ${
-                                    location.pathname.startsWith('/orders')
+                                className={`atelier-dash-link ch-menu-link ${location.pathname.startsWith('/orders')
                                         ? 'is-active'
                                         : ''
-                                }`}
+                                    }`}
                             >
                                 <span className="atelier-dash-link-left">
                                     <LucideIcon name="file-text" size={20} strokeWidth={1.75} />
@@ -429,9 +422,8 @@ function CustomerHeader() {
                                                 `/products?category=${encodeURIComponent(cat)}`
                                             )
                                         }
-                                        className={`atelier-dash-link ch-menu-link ${
-                                            activeCategory ? 'is-active' : ''
-                                        }`}
+                                        className={`atelier-dash-link ch-menu-link ${activeCategory ? 'is-active' : ''
+                                            }`}
                                     >
                                         <span className="atelier-dash-link-left">
                                             <LucideIcon
@@ -449,50 +441,50 @@ function CustomerHeader() {
 
                         {(currentUser?.role === 'ADMIN' ||
                             currentUser?.role === 'WAREHOUSE_MANAGER') && (
-                            <>
-                                <div className="atelier-dash-divider" />
-                                <p className="atelier-dash-heading">
-                                    Khu vực quản lý
-                                </p>
-                                <nav className="atelier-dash-nav">
-                                    {currentUser.role === 'ADMIN' && (
+                                <>
+                                    <div className="atelier-dash-divider" />
+                                    <p className="atelier-dash-heading">
+                                        Khu vực quản lý
+                                    </p>
+                                    <nav className="atelier-dash-nav">
+                                        {currentUser.role === 'ADMIN' && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleNavigateAndClose('/admin')
+                                                }
+                                                className="atelier-dash-link ch-menu-link"
+                                            >
+                                                <span className="atelier-dash-link-left">
+                                                    <LucideIcon
+                                                        name="shield"
+                                                        size={18}
+                                                        strokeWidth={1.75}
+                                                    />
+                                                    <span>Quản trị hệ thống</span>
+                                                </span>
+                                            </button>
+                                        )}
+
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                handleNavigateAndClose('/admin')
+                                                handleNavigateAndClose('/inventory')
                                             }
                                             className="atelier-dash-link ch-menu-link"
                                         >
                                             <span className="atelier-dash-link-left">
                                                 <LucideIcon
-                                                    name="shield"
+                                                    name="warehouse"
                                                     size={18}
                                                     strokeWidth={1.75}
                                                 />
-                                                <span>Quản trị hệ thống</span>
+                                                <span>Quản lý tồn kho</span>
                                             </span>
                                         </button>
-                                    )}
-
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleNavigateAndClose('/inventory')
-                                        }
-                                        className="atelier-dash-link ch-menu-link"
-                                    >
-                                        <span className="atelier-dash-link-left">
-                                            <LucideIcon
-                                                name="warehouse"
-                                                size={18}
-                                                strokeWidth={1.75}
-                                            />
-                                            <span>Quản lý tồn kho</span>
-                                        </span>
-                                    </button>
-                                </nav>
-                            </>
-                        )}
+                                    </nav>
+                                </>
+                            )}
                     </div>
                 </div>
 
@@ -541,9 +533,8 @@ function CustomerHeader() {
             {/* NGĂN KÉO ĐA NĂNG BÊN PHẢI (GIỎ HÀNG / ĐÃ THÍCH / TRANG CÁ NHÂN)       */}
             {/* ===================================================================== */}
             <aside
-                className={`atelier-side-drawer sharp-frame ${
-                    activeDrawer && activeDrawer !== 'dashboard' ? 'is-open' : ''
-                }`}
+                className={`atelier-side-drawer sharp-frame ${activeDrawer && activeDrawer !== 'dashboard' ? 'is-open' : ''
+                    }`}
                 aria-label="Ngăn kéo tiện ích"
                 inert={!activeDrawer || activeDrawer === 'dashboard'}
             >
@@ -1034,7 +1025,7 @@ function CustomerHeader() {
                             onClick={closeAllDrawers}
                             className="ch-brand"
                         >
-                            Multi-Warehouse
+                            SATQ Nexus
                         </Link>
                     </div>
 
@@ -1042,9 +1033,8 @@ function CustomerHeader() {
                         <Link
                             to="/"
                             onClick={closeAllDrawers}
-                            className={`ch-nav__link ${
-                                location.pathname === '/' ? 'is-active' : ''
-                            }`}
+                            className={`ch-nav__link ${location.pathname === '/' ? 'is-active' : ''
+                                }`}
                         >
                             <LucideIcon name="home" size={20} strokeWidth={1.75} />
                             <span>Trang chủ</span>
@@ -1052,11 +1042,10 @@ function CustomerHeader() {
                         <Link
                             to="/products"
                             onClick={closeAllDrawers}
-                            className={`ch-nav__link ${
-                                location.pathname.startsWith('/products')
+                            className={`ch-nav__link ${location.pathname.startsWith('/products')
                                     ? 'is-active'
                                     : ''
-                            }`}
+                                }`}
                         >
                             <LucideIcon name="package" size={20} strokeWidth={1.75} />
                             <span>Sản phẩm</span>
@@ -1072,12 +1061,11 @@ function CustomerHeader() {
                                         ?.scrollIntoView({ behavior: 'smooth' })
                                 }
                             }}
-                            className={`ch-nav__link ${
-                                location.pathname === '/' &&
-                                location.hash === '#video-showcase'
+                            className={`ch-nav__link ${location.pathname === '/' &&
+                                    location.hash === '#video-showcase'
                                     ? 'is-active'
                                     : ''
-                            }`}
+                                }`}
                         >
                             <LucideIcon name="play-circle" size={20} strokeWidth={1.75} />
                             <span>Video trải nghiệm</span>
@@ -1085,32 +1073,31 @@ function CustomerHeader() {
                         <Link
                             to="/contact"
                             onClick={closeAllDrawers}
-                            className={`ch-nav__link ${
-                                location.pathname === '/contact' ? 'is-active' : ''
-                            }`}
+                            className={`ch-nav__link ${location.pathname === '/contact' ? 'is-active' : ''
+                                }`}
                         >
                             <LucideIcon name="phone" size={19} strokeWidth={1.75} />
                             <span>Liên hệ</span>
                         </Link>
                         {(currentUser?.role === 'ADMIN' ||
                             currentUser?.role === 'WAREHOUSE_MANAGER') && (
-                            <Link
-                                to={
-                                    currentUser.role === 'ADMIN'
-                                        ? '/admin'
-                                        : '/inventory'
-                                }
-                                onClick={closeAllDrawers}
-                                className="ch-nav__link"
-                            >
-                                <LucideIcon
-                                    name="dashboard"
-                                    size={20}
-                                    strokeWidth={1.75}
-                                />
-                                <span>Quản lý</span>
-                            </Link>
-                        )}
+                                <Link
+                                    to={
+                                        currentUser.role === 'ADMIN'
+                                            ? '/admin'
+                                            : '/inventory'
+                                    }
+                                    onClick={closeAllDrawers}
+                                    className="ch-nav__link"
+                                >
+                                    <LucideIcon
+                                        name="dashboard"
+                                        size={20}
+                                        strokeWidth={1.75}
+                                    />
+                                    <span>Quản lý</span>
+                                </Link>
+                            )}
                     </nav>
 
                     <ProductSearchInput
@@ -1126,9 +1113,8 @@ function CustomerHeader() {
                         <button
                             type="button"
                             onClick={() => setIsSearchOpen((prev) => !prev)}
-                            className={`ch-action ch-action--search ${
-                                isSearchOpen ? 'is-active' : ''
-                            }`}
+                            className={`ch-action ch-action--search ${isSearchOpen ? 'is-active' : ''
+                                }`}
                             aria-label="Tìm kiếm sản phẩm"
                             aria-expanded={isSearchOpen}
                         >
@@ -1140,9 +1126,8 @@ function CustomerHeader() {
                         <button
                             type="button"
                             onClick={() => openDrawer('wishlist')}
-                            className={`ch-action ${
-                                activeDrawer === 'wishlist' ? 'is-active' : ''
-                            }`}
+                            className={`ch-action ${activeDrawer === 'wishlist' ? 'is-active' : ''
+                                }`}
                             aria-label={`Yêu thích (${wishlistIds.length})`}
                         >
                             <span className="ch-action__icon">
@@ -1159,12 +1144,11 @@ function CustomerHeader() {
                         <button
                             type="button"
                             onClick={() => openDrawer('cart')}
-                            className={`ch-action ${
-                                activeDrawer === 'cart' ||
-                                location.pathname === '/cart'
+                            className={`ch-action ${activeDrawer === 'cart' ||
+                                    location.pathname === '/cart'
                                     ? 'is-active'
                                     : ''
-                            }`}
+                                }`}
                             aria-label={`Giỏ hàng (${cartCount})`}
                         >
                             <span className="ch-action__icon">
@@ -1185,9 +1169,8 @@ function CustomerHeader() {
                         <button
                             type="button"
                             onClick={handleProfileClick}
-                            className={`ch-action ${
-                                activeDrawer === 'profile' ? 'is-active' : ''
-                            }`}
+                            className={`ch-action ${activeDrawer === 'profile' ? 'is-active' : ''
+                                }`}
                             aria-label={
                                 currentUser
                                     ? `Tài khoản: ${currentUser.username}`
@@ -1228,9 +1211,8 @@ function CustomerHeader() {
 
             {/* THÔNG BÁO NHỎ (TOAST) */}
             <div
-                className={`atelier-toast pill-btn ${
-                    isToastVisible ? 'is-visible' : ''
-                }`}
+                className={`atelier-toast pill-btn ${isToastVisible ? 'is-visible' : ''
+                    }`}
                 role="status"
                 aria-live="polite"
             >

@@ -50,7 +50,7 @@ const INITIAL_BOT_MESSAGES = [
     senderType: 'BOT',
     senderName: 'Trợ lý tự động',
     content:
-      'Xin chào! Mình là Trợ lý tự động Multi\u2011Warehouse. Bạn hãy chọn mục thường gặp bên dưới, gõ tên sản phẩm cần tìm hoặc bấm "Chat Quản lý kho" để trao đổi trực tiếp với nhân viên kho nhé!',
+      'Xin chào! Mình là Trợ lý tự động SATQ Nexus. Bạn hãy chọn mục thường gặp bên dưới, gõ tên sản phẩm cần tìm hoặc bấm "Chat Quản lý kho" để trao đổi trực tiếp với nhân viên kho nhé!',
     createdAt: new Date().toISOString(),
   },
 ]
@@ -129,7 +129,7 @@ function SupportChatWidgetInner({ currentUser, token, authLoading }) {
         .then((data) => {
           if (active) setUnreadTotal(Number(data?.totalUnread || 0))
         })
-        .catch(() => {})
+        .catch(() => { })
     }
 
     fetchUnread()
@@ -287,7 +287,7 @@ function SupportChatWidgetInner({ currentUser, token, authLoading }) {
             <div className="scw-head-info">
               <ChatBotBubbleIcon />
               <div>
-                <h2 className="scw-head-title">Hỗ trợ Multi-Warehouse</h2>
+                <h2 className="scw-head-title">Hỗ trợ SATQ Nexus</h2>
                 <p className="scw-head-sub">
                   {mode === 'BOT'
                     ? 'Trợ lý tự động • Phản hồi tức thì'
@@ -392,13 +392,12 @@ function SupportChatWidgetInner({ currentUser, token, authLoading }) {
                 return (
                   <div
                     key={msg.id}
-                    className={`scw-bubble ${
-                      isMine
-                        ? 'scw-bubble--customer'
-                        : msg.senderType === 'STAFF'
-                          ? 'scw-bubble--staff'
-                          : 'scw-bubble--bot'
-                    }`}
+                    className={`scw-bubble ${isMine
+                      ? 'scw-bubble--customer'
+                      : msg.senderType === 'STAFF'
+                        ? 'scw-bubble--staff'
+                        : 'scw-bubble--bot'
+                      }`}
                   >
                     <div>{msg.content}</div>
                     <div className="scw-bubble-meta">

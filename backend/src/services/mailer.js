@@ -33,7 +33,7 @@ export function readSmtpConfig(env = globalThis.process?.env ?? {}) {
 export function formatFromHeader(from) {
     const trimmed = String(from ?? '').trim()
     if (!trimmed) return ''
-    return trimmed.includes('<') ? trimmed : `"Multi-Warehouse" <${trimmed}>`
+    return trimmed.includes('<') ? trimmed : `"SATQ Nexus" <${trimmed}>`
 }
 
 export function shouldLogOtpToConsole(env = globalThis.process?.env ?? {}) {
@@ -95,11 +95,11 @@ export async function sendRegistrationOtpEmail({
     }
 
     const transporter = getTransporter(config)
-    const subject = `[Multi-Warehouse] Mã xác thực đăng ký tài khoản: ${code}`
+    const subject = `[SATQ Nexus] Mã xác thực đăng ký tài khoản: ${code}`
     const text = [
         'Xin chào,',
         '',
-        `Bạn đang đăng ký tài khoản Multi-Warehouse với tên đăng nhập: ${username}`,
+        `Bạn đang đăng ký tài khoản SATQ Nexus với tên đăng nhập: ${username}`,
         `Mã xác thực OTP 6 chữ số của bạn là: ${code}`,
         `Mã có hiệu lực trong ${ttlMinutes} phút.`,
         '',
@@ -109,7 +109,7 @@ export async function sendRegistrationOtpEmail({
     const safeUsernameHtml = escapeHtml(username)
     const html = `
         <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e4e4e7; background: #ffffff; color: #18181b;">
-            <p style="margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #52525b;">MULTI-WAREHOUSE</p>
+            <p style="margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #52525b;">SATQ NEXUS</p>
             <h2 style="margin: 0 0 12px; font-size: 20px;">Xác thực đăng ký tài khoản</h2>
             <p style="margin: 0 0 16px; line-height: 1.6; color: #3f3f46;">
                 Tên đăng nhập dự kiến: <strong>${safeUsernameHtml}</strong>
@@ -164,7 +164,7 @@ export async function sendContactSupportEmail({
     }
 
     const transporter = getTransporter(config)
-    const subject = `[Multi-Warehouse CSKH][${referenceCode}] ${topic} — ${fullName}`
+    const subject = `[SATQ Nexus CSKH][${referenceCode}] ${topic} — ${fullName}`
     const text = [
         `Mã tiếp nhận: ${referenceCode}`,
         `Họ tên khách hàng: ${fullName}`,
@@ -182,7 +182,7 @@ export async function sendContactSupportEmail({
 
     const html = `
         <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e4e4e7; background: #ffffff; color: #18181b;">
-            <p style="margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #71717a;">MULTI-WAREHOUSE SUPPORT</p>
+            <p style="margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #71717a;">SATQ NEXUS SUPPORT</p>
             <h2 style="margin: 0 0 14px; font-size: 19px;">Yêu cầu hỗ trợ mới — ${escapeHtml(referenceCode)}</h2>
             <table style="width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px;">
                 <tr><td style="padding: 6px 0; color: #71717a; width: 140px;">Khách hàng</td><td style="padding: 6px 0; font-weight: 600;">${escapeHtml(fullName)}</td></tr>

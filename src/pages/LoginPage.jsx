@@ -46,10 +46,10 @@ function LoginPage() {
         <div className="login-page">
             <div className="login-split-card">
                 <div className="login-split-intro">
-                    <div className="login-split-brand">Multi-Warehouse</div>
+                    <div className="login-split-brand">SATQ Nexus</div>
                     <img
                         src="/images/auth-warehouse-network.jpg"
-                        alt="Hệ thống 3 kho hàng Multi-Warehouse"
+                        alt="Hệ thống 3 kho hàng SATQ Nexus"
                         className="login-split-illustration"
                     />
                     <h2>Kiểm soát tồn kho đa kho</h2>
@@ -61,7 +61,7 @@ function LoginPage() {
                 <div className="login-card">
                     <div className="login-header">
                         <h1>Đăng nhập</h1>
-                        <p>Đăng nhập vào hệ thống Multi-Warehouse</p>
+                        <p>Đăng nhập vào hệ thống SATQ Nexus</p>
                     </div>
 
                     {registered && (

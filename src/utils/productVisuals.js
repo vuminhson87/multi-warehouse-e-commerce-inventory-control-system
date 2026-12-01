@@ -158,11 +158,11 @@ export function buildHeroSlides(products = []) {
             {
                 id: 1,
                 tag: 'TIÊU ĐIỂM HỆ THỐNG ĐA KHO',
-                subtitle: 'Multi-Warehouse Flagship Collection',
+                subtitle: 'SATQ Nexus Flagship Collection',
                 title: 'Trải nghiệm mua sắm công nghệ tối giản & chuẩn xác',
                 productImg: DEFAULT_FALLBACK.image,
                 lifestyleImg: DEFAULT_FALLBACK.lifestyleImg,
-                campaignCategory: 'MULTI-WAREHOUSE E-COMMERCE',
+                campaignCategory: 'SATQ NEXUS E-COMMERCE',
                 campaignHeadline: 'ĐỒNG BỘ TỒN KHO THỜI GIAN THỰC TẠI TP.HCM, HÀ NỘI & ĐÀ NẴNG',
             },
         ]
@@ -177,8 +177,8 @@ export function buildHeroSlides(products = []) {
                 (index === 0
                     ? 'BÁN CHẠY SỐ 1 TUẦN QUA'
                     : index === 1
-                      ? 'SẢN PHẨM NỔI BẬT'
-                      : 'PHIÊN BẢN TUYỂN CHỌN'),
+                        ? 'SẢN PHẨM NỔI BẬT'
+                        : 'PHIÊN BẢN TUYỂN CHỌN'),
             subtitle: `${product.name} — ${visual.subtitle}`,
             title:
                 visual.headline ||

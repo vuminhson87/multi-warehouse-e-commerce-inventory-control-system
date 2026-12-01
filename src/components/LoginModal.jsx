@@ -68,12 +68,12 @@ function LoginModal({ onClose, onRegister, initialUsername = '', registered = fa
                 {/* CỘT TRÁI: GIỚI THIỆU */}
                 <div className="login-modal-intro">
                     <div className="login-modal-brand">
-                        Multi-Warehouse
+                        SATQ Nexus
                     </div>
 
                     <img
                         src="/images/auth-warehouse-network.jpg"
-                        alt="Hệ thống 3 kho hàng Multi-Warehouse"
+                        alt="Hệ thống 3 kho hàng SATQ Nexus"
                         className="auth-warehouse-illustration"
                     />
 
@@ -81,7 +81,7 @@ function LoginModal({ onClose, onRegister, initialUsername = '', registered = fa
 
                     <p>
                         Khám phá sản phẩm công nghệ và mua sắm
-                        thuận tiện trên hệ thống Multi-Warehouse.
+                        thuận tiện trên hệ thống SATQ Nexus.
                     </p>
 
                     <div className="login-modal-benefits">

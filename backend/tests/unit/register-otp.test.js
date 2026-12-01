@@ -373,9 +373,9 @@ describe('Gmail OTP registration service', () => {
     })
 
     it('formats SMTP_FROM cleanly without double wrapping and auto-enables terminal OTP log outside production', () => {
-        expect(formatFromHeader('demo@gmail.com')).toBe('"Multi-Warehouse" <demo@gmail.com>')
-        expect(formatFromHeader('Multi-Warehouse <demo@gmail.com>')).toBe(
-            'Multi-Warehouse <demo@gmail.com>'
+        expect(formatFromHeader('demo@gmail.com')).toBe('"SATQ Nexus" <demo@gmail.com>')
+        expect(formatFromHeader('SATQ Nexus <demo@gmail.com>')).toBe(
+            'SATQ Nexus <demo@gmail.com>'
         )
 
         expect(shouldLogOtpToConsole({})).toBe(true)

@@ -227,11 +227,11 @@ function RegisterModal({ onClose, onSwitchToLogin, onSuccess }) {
                 </button>
 
                 <div className="login-modal-intro">
-                    <div className="login-modal-brand">Multi-Warehouse</div>
+                    <div className="login-modal-brand">SATQ Nexus</div>
 
                     <img
                         src="/images/auth-warehouse-network.jpg"
-                        alt="Hệ thống 3 kho hàng Multi-Warehouse"
+                        alt="Hệ thống 3 kho hàng SATQ Nexus"
                         className="auth-warehouse-illustration"
                     />
 
@@ -415,9 +415,8 @@ function RegisterModal({ onClose, onSwitchToLogin, onSuccess }) {
 
                             <div className="otp-meta-row">
                                 <span
-                                    className={`otp-countdown ${
-                                        secondsLeft <= 0 ? 'is-expired' : ''
-                                    }`}
+                                    className={`otp-countdown ${secondsLeft <= 0 ? 'is-expired' : ''
+                                        }`}
                                 >
                                     {secondsLeft > 0
                                         ? `Hiệu lực còn lại: ${formatCountdown(secondsLeft)}`

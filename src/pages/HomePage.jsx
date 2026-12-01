@@ -344,8 +344,8 @@ function HomePage() {
                                 ? renderIndex === 0
                                     ? slideCount - 1
                                     : renderIndex > slideCount
-                                      ? 0
-                                      : renderIndex - 1
+                                        ? 0
+                                        : renderIndex - 1
                                 : 0
                             return (
                                 <div
@@ -452,8 +452,8 @@ function HomePage() {
                                                     index < activeIndex
                                                         ? '100%'
                                                         : index === activeIndex
-                                                          ? `${trackState.progress}%`
-                                                          : '0%',
+                                                            ? `${trackState.progress}%`
+                                                            : '0%',
                                             }}
                                         />
                                     </button>
@@ -570,7 +570,7 @@ function HomePage() {
                 <div className="home-container">
                     <div className="home-footer__grid">
                         <div className="home-footer__col">
-                            <p className="home-footer__brand">Multi-Warehouse</p>
+                            <p className="home-footer__brand">SATQ Nexus</p>
                             <p className="home-footer__about">
                                 Hệ thống bán lẻ công nghệ &amp; kiểm soát tồn kho đa kho thời gian thực,
                                 điều phối đơn hàng tối ưu từ 3 tổng kho toàn quốc.
@@ -613,7 +613,7 @@ function HomePage() {
                     </div>
 
                     <div className="home-footer__bottom">
-                        <span>© {new Date().getFullYear()} Multi-Warehouse E-Commerce System.</span>
+                        <span>© {new Date().getFullYear()} SATQ Nexus E-Commerce System.</span>
                         <span>Kiểm soát tồn kho đa kho · Đồng bộ thời gian thực</span>
                     </div>
                 </div>
@@ -628,7 +628,7 @@ function HomePage() {
                             <h2 className="home-team__title">4 SINH VIÊN</h2>
                             <p className="home-team__desc">
                                 Nhóm 4 sinh viên đam mê công nghệ và sáng tạo, cùng nhau thiết kế
-                                và phát triển hệ thống quản lý bán hàng đa kho Multi-Warehouse với
+                                và phát triển hệ thống quản lý bán hàng đa kho SATQ Nexus với
                                 mong muốn mang lại giải pháp vận hành tinh gọn, hiện đại và tối ưu nhất.
                             </p>
 
@@ -664,7 +664,7 @@ function HomePage() {
                     </div>
 
                     <div className="home-team__bottom">
-                        <span>© {new Date().getFullYear()} Multi-Warehouse. Tự hào được hoàn thiện bởi 4 Sinh viên.</span>
+                        <span>© {new Date().getFullYear()} SATQ Nexus. Tự hào được hoàn thiện bởi 4 Sinh viên.</span>
                     </div>
                 </div>
             </section>

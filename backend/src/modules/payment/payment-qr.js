@@ -6,7 +6,7 @@ export function loadPaymentQrConfig(env = globalThis.process?.env ?? {}) {
     bankId: (env.PAYMENT_BANK_ID || 'MB').trim(),
     bankName: (env.PAYMENT_BANK_NAME || 'MB Bank (Demo)').trim(),
     accountNo: (env.PAYMENT_ACCOUNT_NO || '0123456789').trim(),
-    accountName: (env.PAYMENT_ACCOUNT_NAME || 'MULTI WAREHOUSE DEMO').trim(),
+    accountName: (env.PAYMENT_ACCOUNT_NAME || 'SATQ NEXUS DEMO').trim(),
     template: (env.PAYMENT_QR_TEMPLATE || 'compact2').trim(),
   }
 }
