@@ -611,11 +611,6 @@ function HomePage() {
                             </ul>
                         </div>
                     </div>
-
-                    <div className="home-footer__bottom">
-                        <span>© {new Date().getFullYear()} SATQ Nexus E-Commerce System.</span>
-                        <span>Kiểm soát tồn kho đa kho · Đồng bộ thời gian thực</span>
-                    </div>
                 </div>
             </footer>
 
