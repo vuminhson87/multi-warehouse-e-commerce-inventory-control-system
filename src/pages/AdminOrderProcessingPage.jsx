@@ -279,8 +279,13 @@ function AdminOrderProcessingPage() {
                             Kho phụ trách: {assignedWarehouse?.name || `Kho #${currentUser.assignedWarehouseId ?? '?'}`}
                         </span>
                     )}
-                    <button type="button" className="mgmt-btn mgmt-btn--ghost" onClick={() => setRevision(value => value + 1)}>
-                        Tải lại
+                    <button
+                        type="button"
+                        className="mgmt-btn mgmt-btn--ghost"
+                        disabled={!currentResult}
+                        onClick={() => setRevision((value) => value + 1)}
+                    >
+                        {!currentResult ? 'Đang tải…' : 'Tải lại'}
                     </button>
                 </div>
             </div>
@@ -307,7 +312,11 @@ function AdminOrderProcessingPage() {
                             Đang xử lý
                         </button>
                     </div>
-                    {pagination && <span>{pagination.total} đơn hàng</span>}
+                    {pagination && (
+                        <span className="mgmt-badge mgmt-badge--muted">
+                            {pagination.total} đơn hàng
+                        </span>
+                    )}
                 </div>
 
                 {feedback && (

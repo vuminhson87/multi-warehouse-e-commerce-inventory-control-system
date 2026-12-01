@@ -126,13 +126,6 @@ function WarehouseInventoryPage() {
         setSearchParams(params, { replace })
     }
 
-    function handleClearFilters() {
-        setKeyword('')
-        setSelectedCategory('ALL')
-        resetForm()
-        clearPageParam(true)
-    }
-
     useEffect(() => {
         pendingRef.current = pending
     }, [pending])
@@ -400,7 +393,7 @@ function WarehouseInventoryPage() {
                             <MgmtPicker
                                 id="warehouse-category-filter"
                                 ariaLabel="Lọc theo danh mục"
-                                containerStyle={{ flex: 'none', minWidth: 180 }}
+                                containerStyle={{ flex: 'none', width: 165, minWidth: 0 }}
                                 disabled={pending}
                                 value={effectiveCategory}
                                 options={[
@@ -416,31 +409,12 @@ function WarehouseInventoryPage() {
                                     clearPageParam(false)
                                 }}
                             />
-                            {hasActiveFilters && (
-                                <button
-                                    type="button"
-                                    className="mgmt-btn mgmt-btn--ghost"
-                                    disabled={pending}
-                                    onClick={handleClearFilters}
-                                >
-                                    Xóa bộ lọc
-                                </button>
-                            )}
                         </div>
 
                         {filteredInventory.length === 0 ? (
                             <div className="mgmt-empty">
                                 <strong>Không có sản phẩm phù hợp</strong>
                                 Không tìm thấy sản phẩm nào khớp với từ khóa hoặc danh mục đã chọn.
-                                <div style={{ marginTop: 12 }}>
-                                    <button
-                                        type="button"
-                                        className="mgmt-btn mgmt-btn--sm mgmt-btn--ghost"
-                                        onClick={handleClearFilters}
-                                    >
-                                        Xóa bộ lọc
-                                    </button>
-                                </div>
                             </div>
                         ) : (
                             <>

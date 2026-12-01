@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import LucideIcon from '../components/LucideIcon'
 import MgmtPicker from '../components/MgmtPicker'
@@ -39,6 +39,7 @@ function AdminUsersPage() {
     const [revision, setRevision] = useState(0)
     const [result, setResult] = useState(null)
     const [feedback, setFeedback] = useState(null)
+    const searchTimerRef = useRef(null)
 
     // Modal state
     const [detailModal, setDetailModal] = useState(null) // { loading, data, error, user }
@@ -93,7 +94,9 @@ function AdminUsersPage() {
         return () => controller.abort()
     }, [token, isAdmin, page, roleTab, statusFilter, search, requestKey])
 
-    function updateQuery(next) {
+    useEffect(() => () => clearTimeout(searchTimerRef.current), [])
+
+    function updateQuery(next, { replace = false, keepDraft = false } = {}) {
         const params = new URLSearchParams()
         const nextRole = next.role ?? roleTab
         const nextStatus = next.status ?? statusFilter
@@ -102,9 +105,18 @@ function AdminUsersPage() {
         params.set('role', nextRole)
         if (nextStatus && nextStatus !== 'ALL') params.set('status', nextStatus)
         if (nextSearch && nextSearch.trim()) params.set('search', nextSearch.trim())
-        setDraftSearch(null)
-        setSearchParams(params)
+        if (!keepDraft) setDraftSearch(null)
+        setSearchParams(params, { replace })
         setFeedback(null)
+    }
+
+    function handleSearchChange(event) {
+        const nextValue = event.target.value
+        setDraftSearch(nextValue)
+        clearTimeout(searchTimerRef.current)
+        searchTimerRef.current = setTimeout(() => {
+            updateQuery({ search: nextValue }, { replace: true, keepDraft: true })
+        }, 300)
     }
 
     function getPageHref(nextPage) {
@@ -328,13 +340,18 @@ function AdminUsersPage() {
                             Quản lý kho
                         </button>
                     </div>
-                    {pagination && <span>{pagination.total} tài khoản</span>}
+                    {pagination && (
+                        <span className="mgmt-badge mgmt-badge--muted">
+                            {pagination.total} tài khoản
+                        </span>
+                    )}
                 </div>
 
                 <form
                     className="mgmt-toolbar"
                     onSubmit={(e) => {
                         e.preventDefault()
+                        clearTimeout(searchTimerRef.current)
                         updateQuery({ search: searchInput })
                     }}
                 >
@@ -343,12 +360,12 @@ function AdminUsersPage() {
                         className="mgmt-input"
                         placeholder="Tìm theo tên đăng nhập, họ tên hoặc Gmail..."
                         value={searchInput}
-                        onChange={(e) => setDraftSearch(e.target.value)}
+                        onChange={handleSearchChange}
                         aria-label="Tìm tài khoản"
                     />
                     <MgmtPicker
                         ariaLabel="Lọc trạng thái tài khoản"
-                        containerStyle={{ flex: 'none', minWidth: 180 }}
+                        containerStyle={{ flex: 'none', width: 150, minWidth: 0 }}
                         value={statusFilter}
                         options={[
                             { value: 'ALL', label: 'Mọi trạng thái' },
@@ -357,9 +374,6 @@ function AdminUsersPage() {
                         ]}
                         onChange={(val) => updateQuery({ status: val, search: searchInput })}
                     />
-                    <button type="submit" className="mgmt-btn mgmt-btn--primary">
-                        Lọc
-                    </button>
                 </form>
 
                 {feedback && (
@@ -428,11 +442,10 @@ function AdminUsersPage() {
                                             )}
                                             <td>
                                                 <span
-                                                    className={`mgmt-badge ${
-                                                        user.isActive
-                                                            ? 'mgmt-badge--success'
-                                                            : 'mgmt-badge--danger'
-                                                    }`}
+                                                    className={`mgmt-badge ${user.isActive
+                                                        ? 'mgmt-badge--success'
+                                                        : 'mgmt-badge--danger'
+                                                        }`}
                                                 >
                                                     {user.isActive ? 'Hoạt động' : 'Đã khóa'}
                                                 </span>
@@ -1037,8 +1050,8 @@ function AdminUsersPage() {
                                     {modalBusy
                                         ? 'Đang xử lý…'
                                         : lockTarget.isActive
-                                          ? 'Xác nhận khóa'
-                                          : 'Xác nhận mở khóa'}
+                                            ? 'Xác nhận khóa'
+                                            : 'Xác nhận mở khóa'}
                                 </button>
                             </div>
                         </form>

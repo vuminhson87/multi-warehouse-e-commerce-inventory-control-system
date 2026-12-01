@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import ProductPagination from '../components/ProductPagination'
 import MgmtPicker from '../components/MgmtPicker'
@@ -37,6 +37,14 @@ const ROLE_LABELS = Object.freeze({
     WAREHOUSE_MANAGER: 'Quản lý kho',
 })
 
+function formatAuditSummary(summary) {
+    if (!summary) return '—'
+    return String(summary).replace(
+        / \((?:PROCESSING_STARTED|PACKED|HANDED_TO_CARRIER|IN_TRANSIT|OUT_FOR_DELIVERY|DELIVERED)\)(?=:)/,
+        ''
+    )
+}
+
 function AdminAuditLogsPage() {
     const { currentUser, token } = useAuth()
     const location = useLocation()
@@ -49,6 +57,7 @@ function AdminAuditLogsPage() {
     const [draftSearch, setDraftSearch] = useState(null)
     const [revision, setRevision] = useState(0)
     const [result, setResult] = useState(null)
+    const searchTimerRef = useRef(null)
 
     const isAdmin = currentUser?.role === 'ADMIN'
     const searchInput = draftSearch ?? search
@@ -80,16 +89,28 @@ function AdminAuditLogsPage() {
         return () => controller.abort()
     }, [token, isAdmin, page, targetType, search, requestKey])
 
-    function updateFilter(nextTargetType, nextSearch) {
+    useEffect(() => () => clearTimeout(searchTimerRef.current), [])
+
+    function updateFilter(nextTargetType, nextSearch, { replace = false, keepDraft = false } = {}) {
         const params = new URLSearchParams()
         if (nextTargetType && nextTargetType !== 'ALL') params.set('targetType', nextTargetType)
         if (nextSearch && nextSearch.trim()) params.set('search', nextSearch.trim())
-        setDraftSearch(null)
-        setSearchParams(params)
+        if (!keepDraft) setDraftSearch(null)
+        setSearchParams(params, { replace })
+    }
+
+    function handleSearchChange(event) {
+        const nextValue = event.target.value
+        setDraftSearch(nextValue)
+        clearTimeout(searchTimerRef.current)
+        searchTimerRef.current = setTimeout(() => {
+            updateFilter(targetType, nextValue, { replace: true, keepDraft: true })
+        }, 300)
     }
 
     function handleSearchSubmit(event) {
         event.preventDefault()
+        clearTimeout(searchTimerRef.current)
         updateFilter(targetType, searchInput)
     }
 
@@ -127,33 +148,34 @@ function AdminAuditLogsPage() {
 
             <section className="mgmt-card">
                 <div className="mgmt-card__head">
-                    <form className="mgmt-toolbar" style={{ marginBottom: 0, flex: 1 }} onSubmit={handleSearchSubmit}>
-                        <input
-                            type="search"
-                            className="mgmt-input"
-                            placeholder="Tìm theo mô tả thao tác hoặc tên tài khoản..."
-                            value={searchInput}
-                            onChange={(e) => setDraftSearch(e.target.value)}
-                            aria-label="Tìm kiếm nhật ký thao tác"
-                        />
-                        <MgmtPicker
-                            ariaLabel="Lọc theo loại đối tượng"
-                            containerStyle={{ flex: 'none', minWidth: 185 }}
-                            value={targetType}
-                            options={[
-                                { value: 'ALL', label: 'Tất cả đối tượng' },
-                                { value: 'ORDER', label: 'Đơn hàng' },
-                                { value: 'PRODUCT', label: 'Sản phẩm' },
-                                { value: 'USER', label: 'Nhân sự kho' },
-                            ]}
-                            onChange={(val) => updateFilter(val, searchInput)}
-                        />
-                        <button type="submit" className="mgmt-btn mgmt-btn--primary">
-                            Lọc
-                        </button>
-                    </form>
-                    {pagination && <span>{pagination.total} bản ghi</span>}
+                    <h2>Danh sách nhật ký</h2>
+                    {pagination && (
+                        <span className="mgmt-badge mgmt-badge--muted">{pagination.total} bản ghi</span>
+                    )}
                 </div>
+
+                <form className="mgmt-toolbar" onSubmit={handleSearchSubmit}>
+                    <input
+                        type="search"
+                        className="mgmt-input"
+                        placeholder="Tìm theo mô tả thao tác hoặc tên tài khoản..."
+                        value={searchInput}
+                        onChange={handleSearchChange}
+                        aria-label="Tìm kiếm nhật ký thao tác"
+                    />
+                    <MgmtPicker
+                        ariaLabel="Lọc theo loại đối tượng"
+                        containerStyle={{ flex: 'none', width: 165, minWidth: 0 }}
+                        value={targetType}
+                        options={[
+                            { value: 'ALL', label: 'Tất cả đối tượng' },
+                            { value: 'ORDER', label: 'Đơn hàng' },
+                            { value: 'PRODUCT', label: 'Sản phẩm' },
+                            { value: 'USER', label: 'Nhân sự kho' },
+                        ]}
+                        onChange={(val) => updateFilter(val, searchInput)}
+                    />
+                </form>
 
                 {currentResult?.error ? (
                     <div className="mgmt-empty" role="alert">
@@ -177,7 +199,7 @@ function AdminAuditLogsPage() {
                 ) : (
                     <>
                         <div className="mgmt-table-wrap">
-                            <table className="mgmt-table">
+                            <table className="mgmt-table" style={{ fontSize: 13 }}>
                                 <thead>
                                     <tr>
                                         <th>Thời gian</th>
@@ -198,12 +220,12 @@ function AdminAuditLogsPage() {
                                                 <div>
                                                     <strong>@{log.actor?.username ?? 'system'}</strong>
                                                 </div>
-                                                <div style={{ fontSize: 12, color: '#737373' }}>
+                                                <div style={{ fontSize: 11.5, color: '#737373' }}>
                                                     {ROLE_LABELS[log.actor?.role] ?? log.actor?.role ?? '—'}
                                                 </div>
                                             </td>
                                             <td>
-                                                <span className="mgmt-badge mgmt-badge--muted">
+                                                <span className="mgmt-badge mgmt-badge--muted" style={{ fontSize: 11.5 }}>
                                                     {ACTION_LABELS[log.action] ?? log.action}
                                                 </span>
                                             </td>
@@ -212,7 +234,7 @@ function AdminAuditLogsPage() {
                                                 {log.targetId ? ` #${log.targetId}` : ''}
                                             </td>
                                             <td style={{ whiteSpace: 'nowrap' }}>{log.warehouseName ?? '—'}</td>
-                                            <td>{log.summary}</td>
+                                            <td>{formatAuditSummary(log.summary)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

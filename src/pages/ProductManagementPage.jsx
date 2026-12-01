@@ -154,7 +154,7 @@ function ProductManagementPage() {
 
                     <MgmtPicker
                         ariaLabel="Lọc theo danh mục"
-                        containerStyle={{ flex: 'none', minWidth: 160 }}
+                        containerStyle={{ flex: 'none', minWidth: 130 }}
                         value={category}
                         options={categories.map((item) => ({
                             value: item,
@@ -167,7 +167,7 @@ function ProductManagementPage() {
 
                     <MgmtPicker
                         ariaLabel="Lọc theo trạng thái kinh doanh"
-                        containerStyle={{ flex: 'none', minWidth: 180 }}
+                        containerStyle={{ flex: 'none', minWidth: 155 }}
                         value={statusFilter}
                         options={[
                             { value: 'ALL', label: 'Mọi trạng thái' },
@@ -214,11 +214,10 @@ function ProductManagementPage() {
                                         </td>
                                         <td>
                                             <span
-                                                className={`mgmt-badge ${
-                                                    isInStock
-                                                        ? 'mgmt-badge--success'
-                                                        : 'mgmt-badge--danger'
-                                                }`}
+                                                className={`mgmt-badge ${isInStock
+                                                    ? 'mgmt-badge--success'
+                                                    : 'mgmt-badge--danger'
+                                                    }`}
                                             >
                                                 {isInStock
                                                     ? `Còn hàng (${available})`
@@ -228,7 +227,7 @@ function ProductManagementPage() {
                                         <td>
                                             <MgmtPicker
                                                 ariaLabel={`Trạng thái kinh doanh của ${product.name}`}
-                                                containerStyle={{ width: 162 }}
+                                                containerStyle={{ width: 156, minWidth: 0 }}
                                                 triggerStyle={{ height: 34, fontSize: 13 }}
                                                 fixedMenu
                                                 disabled={pending}

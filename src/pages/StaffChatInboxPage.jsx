@@ -47,6 +47,7 @@ function StaffChatInboxPage() {
   const [warehouseFilter, setWarehouseFilter] = useState('ALL')
   const [replyText, setReplyText] = useState('')
   const [sending, setSending] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
 
@@ -83,6 +84,9 @@ function StaffChatInboxPage() {
           if (active && !controller.signal.aborted) {
             setError(err.message || 'Không thể tải danh sách tin nhắn.')
           }
+        })
+        .finally(() => {
+          if (active) setRefreshing(false)
         })
     }
 
@@ -121,7 +125,7 @@ function StaffChatInboxPage() {
       controller.abort()
       clearInterval(timer)
     }
-  }, [token, canAccess, selectedId])
+  }, [token, canAccess, selectedId, revision])
 
   // Tự động co giãn chiều cao ô trả lời của nhân viên kho theo độ dài tin nhắn
   useEffect(() => {
@@ -190,10 +194,15 @@ function StaffChatInboxPage() {
         <div className="mgmt-head__actions">
           <button
             type="button"
-            className="mgmt-btn mgmt-btn--ghost"
-            onClick={() => setRevision((v) => v + 1)}
+            className="mgmt-btn mgmt-btn--ghost mgmt-btn--sm"
+            style={{ minHeight: 36, padding: '0 14px', fontWeight: 500, borderColor: '#e4e4e7' }}
+            disabled={refreshing}
+            onClick={() => {
+              setRefreshing(true)
+              setRevision((v) => v + 1)
+            }}
           >
-            Làm mới
+            {refreshing ? 'Đang tải…' : 'Làm mới'}
           </button>
         </div>
       </div>
@@ -284,7 +293,8 @@ function StaffChatInboxPage() {
                 </div>
                 <button
                   type="button"
-                  className="mgmt-btn mgmt-btn--ghost"
+                  className="mgmt-btn mgmt-btn--ghost mgmt-btn--sm"
+                  style={{ fontWeight: 500, fontSize: 12.5, padding: '0 12px', borderColor: '#e4e4e7' }}
                   disabled={sending}
                   onClick={handleToggleStatus}
                 >

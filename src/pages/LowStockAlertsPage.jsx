@@ -343,7 +343,7 @@ function LowStockAlertsPage() {
                             <MgmtPicker
                                 id="alerts-warehouse-filter"
                                 ariaLabel="Lọc theo kho"
-                                containerStyle={{ minWidth: 190 }}
+                                containerStyle={{ flex: 'none', width: 185, minWidth: 0 }}
                                 value={selectedWarehouseId}
                                 options={[
                                     { value: 'all', label: 'Tất cả kho' },
@@ -421,7 +421,7 @@ function LowStockAlertsPage() {
                     />
                     <MgmtPicker
                         ariaLabel="Lọc theo trạng thái"
-                        containerStyle={{ flex: 'none', minWidth: 180 }}
+                        containerStyle={{ flex: 'none', width: 145, minWidth: 0 }}
                         value={statusFilter}
                         options={[
                             { value: 'ALL', label: 'Mọi trạng thái' },

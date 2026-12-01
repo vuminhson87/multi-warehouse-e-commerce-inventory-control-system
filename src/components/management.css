@@ -581,12 +581,13 @@
     padding: 40px 16px;
     text-align: center;
     font-size: 14px;
+    line-height: 1.5;
     color: var(--ui-muted);
 }
 
 .mgmt-empty strong {
     display: block;
-    margin-bottom: 4px;
+    margin-bottom: 8px;
     color: var(--ui-text);
 }
 

@@ -131,7 +131,7 @@ export async function addAdminOrderTrackingEvent(
             targetType: AuditTargetType.ORDER,
             targetId: order.id,
             warehouseId: order.fulfillmentWarehouseId,
-            summary: `Cập nhật tiến độ đơn #${order.id} (${input.stage}): ${input.note}`,
+            summary: `Cập nhật tiến độ đơn #${order.id}: ${input.note}`,
             metadata: {
                 stage: input.stage,
                 location: input.location,

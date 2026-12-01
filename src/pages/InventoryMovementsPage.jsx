@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { formatDateTime } from '../constants/order'
 import { useAuth } from '../context/AuthContext'
@@ -31,6 +31,7 @@ function InventoryMovementsPage() {
     const [result, setResult] = useState(null)
     const [keyword, setKeyword] = useState(() => searchParams.get('search') ?? '')
     const [revision, setRevision] = useState(0)
+    const searchTimerRef = useRef(null)
 
     const isAdmin = currentUser?.role === 'ADMIN'
     const isWarehouseManager = currentUser?.role === 'WAREHOUSE_MANAGER'
@@ -99,7 +100,9 @@ function InventoryMovementsPage() {
         return () => controller.abort()
     }, [token, canView, effectiveWarehouseId, typeFilter, searchQuery, page, requestKey])
 
-    function updateFilter(nextParams) {
+    useEffect(() => () => clearTimeout(searchTimerRef.current), [])
+
+    function updateFilter(nextParams, options) {
         const params = new URLSearchParams(searchParams)
         for (const [key, value] of Object.entries(nextParams)) {
             if (value === undefined || value === null || value === '' || value === 'all' || value === 'ALL') {
@@ -109,11 +112,21 @@ function InventoryMovementsPage() {
             }
         }
         params.delete('page')
-        setSearchParams(params)
+        setSearchParams(params, options)
+    }
+
+    function handleKeywordChange(event) {
+        const nextValue = event.target.value
+        setKeyword(nextValue)
+        clearTimeout(searchTimerRef.current)
+        searchTimerRef.current = setTimeout(() => {
+            updateFilter({ search: nextValue.trim() }, { replace: true })
+        }, 300)
     }
 
     function handleSearchSubmit(event) {
         event.preventDefault()
+        clearTimeout(searchTimerRef.current)
         updateFilter({ search: keyword.trim() })
     }
 
@@ -177,7 +190,9 @@ function InventoryMovementsPage() {
             <section className="mgmt-card">
                 <div className="mgmt-card__head">
                     <h2>Nhật ký thẻ kho</h2>
-                    {currentResult?.data && <span>{total} bản ghi</span>}
+                    {currentResult?.data && (
+                        <span className="mgmt-badge mgmt-badge--muted">{total} bản ghi</span>
+                    )}
                 </div>
 
                 <form className="mgmt-toolbar" onSubmit={handleSearchSubmit}>
@@ -186,12 +201,12 @@ function InventoryMovementsPage() {
                         className="mgmt-input"
                         placeholder="Tìm theo tên hoặc SKU sản phẩm..."
                         value={keyword}
-                        onChange={(event) => setKeyword(event.target.value)}
+                        onChange={handleKeywordChange}
                         aria-label="Tìm sản phẩm trong lịch sử biến động"
                     />
                     <MgmtPicker
                         ariaLabel="Lọc loại biến động"
-                        containerStyle={{ flex: 'none', minWidth: 200 }}
+                        containerStyle={{ flex: 'none', width: 185, minWidth: 0 }}
                         value={typeFilter}
                         options={[
                             { value: 'ALL', label: 'Mọi loại biến động' },
@@ -202,21 +217,6 @@ function InventoryMovementsPage() {
                         ]}
                         onChange={(val) => updateFilter({ type: val })}
                     />
-                    <button type="submit" className="mgmt-btn mgmt-btn--primary">
-                        Lọc
-                    </button>
-                    {searchQuery && (
-                        <button
-                            type="button"
-                            className="mgmt-btn mgmt-btn--ghost"
-                            onClick={() => {
-                                setKeyword('')
-                                updateFilter({ search: '' })
-                            }}
-                        >
-                            Xóa lọc
-                        </button>
-                    )}
                 </form>
 
                 {currentResult?.error ? (

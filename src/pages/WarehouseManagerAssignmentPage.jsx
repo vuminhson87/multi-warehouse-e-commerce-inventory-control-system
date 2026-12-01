@@ -244,11 +244,10 @@ function WarehouseManagerAssignmentPage() {
                                             <td>{manager.fullName || '—'}</td>
                                             <td>
                                                 <span
-                                                    className={`mgmt-badge ${
-                                                        manager.isActive
+                                                    className={`mgmt-badge ${manager.isActive
                                                             ? 'mgmt-badge--success'
                                                             : 'mgmt-badge--muted'
-                                                    }`}
+                                                        }`}
                                                 >
                                                     {manager.isActive
                                                         ? 'Hoạt động'
@@ -276,7 +275,7 @@ function WarehouseManagerAssignmentPage() {
                                             <td>
                                                 <MgmtPicker
                                                     ariaLabel={`Chọn kho phụ trách cho ${manager.username}`}
-                                                    containerStyle={{ minWidth: 230 }}
+                                                    containerStyle={{ width: 225, minWidth: 0 }}
                                                     triggerStyle={{ height: 36, fontSize: 13 }}
                                                     fixedMenu
                                                     disabled={disableControls}
