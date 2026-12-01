@@ -160,18 +160,14 @@ function ProductDetailContent({ productId }) {
                             <MgmtPicker
                                 id="pd-warehouse"
                                 ariaLabel="Xem tồn theo kho"
-                                containerStyle={{ width: '100%', maxWidth: 340 }}
+                                containerStyle={{ width: '100%', minWidth: 0, maxWidth: 185 }}
                                 triggerStyle={{ height: 42, borderColor: 'var(--ui-border)' }}
                                 value={selectedWarehouse ? String(selectedWarehouse.id) : ''}
                                 disabled={warehouseOptions.length === 0}
                                 placeholder="Chưa có kho"
                                 options={warehouseOptions.map((warehouse) => ({
                                     value: String(warehouse.id),
-                                    label: `${warehouse.name} — ${
-                                        warehouse.available > 0
-                                            ? `Còn ${warehouse.available} sản phẩm`
-                                            : 'Hết hàng'
-                                    }`,
+                                    label: warehouse.name,
                                 }))}
                                 onChange={(val) =>
                                     handleWarehouseChange({ target: { value: val } })

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
   askChatBotApi,
@@ -7,7 +6,9 @@ import {
   getCustomerUnreadApi,
   sendCustomerMessageApi,
 } from '../services/chatApi.js'
+import LoginModal from './LoginModal'
 import MgmtPicker from './MgmtPicker'
+import RegisterModal from './RegisterModal'
 import './SupportChatWidget.css'
 
 const WAREHOUSE_OPTIONS = [
@@ -76,9 +77,9 @@ function formatTime(iso) {
 }
 
 function SupportChatWidgetInner({ currentUser, token, authLoading }) {
-  const navigate = useNavigate()
-  const location = useLocation()
   const [isOpen, setIsOpen] = useState(false)
+  const [authModal, setAuthModal] = useState(null) // 'login' | 'register' | null
+  const [registeredUsername, setRegisteredUsername] = useState('')
   const [mode, setMode] = useState('BOT') // 'BOT' | 'STAFF'
   const [warehouseId, setWarehouseId] = useState(1)
   const [botMessages, setBotMessages] = useState(INITIAL_BOT_MESSAGES)
@@ -364,8 +365,8 @@ function SupportChatWidgetInner({ currentUser, token, authLoading }) {
                     type="button"
                     className="scw-auth-btn scw-auth-btn--primary"
                     onClick={() => {
-                      setIsOpen(false)
-                      navigate('/login', { state: { from: location.pathname } })
+                      setRegisteredUsername('')
+                      setAuthModal('login')
                     }}
                   >
                     Đăng nhập ngay
@@ -373,10 +374,7 @@ function SupportChatWidgetInner({ currentUser, token, authLoading }) {
                   <button
                     type="button"
                     className="scw-auth-btn scw-auth-btn--ghost"
-                    onClick={() => {
-                      setIsOpen(false)
-                      navigate('/register')
-                    }}
+                    onClick={() => setAuthModal('register')}
                   >
                     Đăng ký
                   </button>
@@ -469,6 +467,29 @@ function SupportChatWidgetInner({ currentUser, token, authLoading }) {
             </button>
           </form>
         </section>
+      )}
+
+      {authModal === 'login' && (
+        <LoginModal
+          onClose={() => setAuthModal(null)}
+          initialUsername={registeredUsername}
+          registered={Boolean(registeredUsername)}
+          onRegister={() => {
+            setRegisteredUsername('')
+            setAuthModal('register')
+          }}
+        />
+      )}
+
+      {authModal === 'register' && (
+        <RegisterModal
+          onClose={() => setAuthModal(null)}
+          onSwitchToLogin={() => setAuthModal('login')}
+          onSuccess={(username) => {
+            setRegisteredUsername(username)
+            setAuthModal('login')
+          }}
+        />
       )}
     </>
   )

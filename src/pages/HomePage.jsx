@@ -33,29 +33,6 @@ function getCategoryIconName(category) {
     return matched ? matched.icon : 'layout-grid'
 }
 
-const TRUST_HIGHLIGHTS = [
-    {
-        icon: 'warehouse',
-        title: 'Giao nhanh từ kho gần nhất',
-        desc: 'Tự động điều phối từ 3 tổng kho TP.HCM, Hà Nội và Đà Nẵng.',
-    },
-    {
-        icon: 'box',
-        title: 'Tồn kho chính xác theo thời gian thực',
-        desc: 'Tự động giữ chỗ tồn kho khi tạo đơn, tránh hết hàng đột ngột.',
-    },
-    {
-        icon: 'shield',
-        title: 'Bảo hành chính hãng 24 tháng',
-        desc: 'Sản phẩm chính hãng, hỗ trợ đổi mới linh hoạt trong 7 ngày.',
-    },
-    {
-        icon: 'message-circle',
-        title: 'Hỗ trợ kỹ thuật trực tuyến',
-        desc: 'Đội ngũ tư vấn và chăm sóc đơn hàng phản hồi nhanh mỗi ngày.',
-    },
-]
-
 const TEAM_MEMBERS = [
     {
         name: 'Vũ Minh Sơn',
@@ -537,9 +514,9 @@ function HomePage() {
                 </div>
             </section>
 
-            <div className="home-container">
-                {/* KHÁM PHÁ THÊM (chỉ hiện khi còn sản phẩm khác) */}
-                {explore.length > 0 && (
+            {/* KHÁM PHÁ THÊM (chỉ hiện khi còn sản phẩm khác) */}
+            {explore.length > 0 && (
+                <div className="home-container">
                     <section className="home-section" id="explore">
                         <SectionHeader title="Khám phá thêm" />
                         <div className="product-grid">
@@ -548,23 +525,8 @@ function HomePage() {
                             ))}
                         </div>
                     </section>
-                )}
-
-                {/* THANH LỢI THẾ HỆ THỐNG ĐA KHO */}
-                <section className="home-trust" aria-label="Lợi thế hệ thống đa kho">
-                    <div className="home-trust__grid">
-                        {TRUST_HIGHLIGHTS.map((item) => (
-                            <div key={item.title} className="home-trust__card">
-                                <span className="home-trust__icon" aria-hidden="true">
-                                    <LucideIcon name={item.icon} size={20} strokeWidth={1.75} />
-                                </span>
-                                <h3 className="home-trust__title">{item.title}</h3>
-                                <p className="home-trust__desc">{item.desc}</p>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-            </div>
+                </div>
+            )}
 
             <footer className="home-footer">
                 <div className="home-container">
