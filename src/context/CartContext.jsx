@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
 import { useProducts } from './ProductContext'
 import { loadProductAvailability } from '../services/productApi.js'
+import CartNoticeToast from '../components/CartNoticeToast'
 
 const CartContext = createContext()
 const MAX_QUANTITY_PER_PRODUCT = 100
@@ -47,6 +48,36 @@ export function CartProvider({ children }) {
     const [stockData, setStockData] = useState({ warehouses: [], items: [], productIds: [], queryKey: '', error: null })
     const cartByUserRef = useRef(cartByUser)
     const [cartRevision, setCartRevision] = useState(0)
+    const [noticeMessage, setNoticeMessage] = useState('')
+    const [isNoticeVisible, setIsNoticeVisible] = useState(false)
+    const noticeTimerRef = useRef(null)
+
+    const hideCartNotice = useCallback(() => {
+        if (noticeTimerRef.current) {
+            clearTimeout(noticeTimerRef.current)
+            noticeTimerRef.current = null
+        }
+        setIsNoticeVisible(false)
+    }, [])
+
+    const showCartNotice = useCallback((msg) => {
+        if (!msg) return
+        if (noticeTimerRef.current) {
+            clearTimeout(noticeTimerRef.current)
+        }
+        setNoticeMessage(msg)
+        setIsNoticeVisible(true)
+        noticeTimerRef.current = setTimeout(() => {
+            setIsNoticeVisible(false)
+            noticeTimerRef.current = null
+        }, 4500)
+    }, [])
+
+    useEffect(() => () => {
+        if (noticeTimerRef.current) {
+            clearTimeout(noticeTimerRef.current)
+        }
+    }, [])
 
     const rawItems = cartByUser[storageKey] ?? loadSavedCart(storageKey)
     const cartProductIds = [...new Set(rawItems.map(item => Number(item.productId)))].sort((a, b) => a - b)
@@ -150,7 +181,7 @@ export function CartProvider({ children }) {
 
     const addToCart = (product, quantity = 1, { warehouseStock, silent = false } = {}) => {
         const notify = (msg) => {
-            if (!silent) alert(msg)
+            if (!silent) showCartNotice(msg)
         }
         const productId = Number(product?.id)
         const currentProduct = products.find((item) => Number(item.id) === productId)
@@ -203,14 +234,14 @@ export function CartProvider({ children }) {
 
     const increaseQuantity = (productId) => {
         if (stockLoading || stockError) {
-            alert('Đang kiểm tra tình trạng tồn kho. Vui lòng thử lại sau.')
+            showCartNotice('Đang kiểm tra tình trạng tồn kho. Vui lòng thử lại sau.')
             return
         }
         const targetId = Number(productId)
         const currentProduct = products.find((p) => Number(p.id) === targetId)
 
         if (currentProduct && currentProduct.status === 'DISCONTINUED') {
-            alert('Sản phẩm đã ngừng kinh doanh, không thể tăng số lượng.')
+            showCartNotice('Sản phẩm đã ngừng kinh doanh, không thể tăng số lượng.')
             return
         }
 
@@ -218,7 +249,7 @@ export function CartProvider({ children }) {
             .filter(item => Number(item.productId) === targetId)
             .map(item => Number(item.available)))
         if (available <= 0) {
-            alert('Sản phẩm hiện đã hết hàng trong kho.')
+            showCartNotice('Sản phẩm hiện đã hết hàng trong kho.')
             return
         }
 
@@ -227,14 +258,14 @@ export function CartProvider({ children }) {
         const currentQty = existingItem ? existingItem.quantity : 0
 
         if (currentQty + 1 > available) {
-            alert(
+            showCartNotice(
                 `Số lượng trong giỏ vượt quá số lượng còn hàng tại một kho (hiện có: ${available}). Một đơn hàng chỉ được xuất từ một kho.`
             )
             return
         }
 
         if (currentQty + 1 > MAX_QUANTITY_PER_PRODUCT) {
-            alert(`Số lượng tối đa cho mỗi sản phẩm là ${MAX_QUANTITY_PER_PRODUCT}.`)
+            showCartNotice(`Số lượng tối đa cho mỗi sản phẩm là ${MAX_QUANTITY_PER_PRODUCT}.`)
             return
         }
 
@@ -283,9 +314,15 @@ export function CartProvider({ children }) {
                 fulfillmentWarehouse,
                 stockLoading,
                 stockError,
+                showCartNotice,
             }}
         >
             {children}
+            <CartNoticeToast
+                message={noticeMessage}
+                isVisible={isNoticeVisible}
+                onClose={hideCartNotice}
+            />
         </CartContext.Provider>
     )
 }
