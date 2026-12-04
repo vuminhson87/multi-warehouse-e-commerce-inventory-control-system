@@ -3,7 +3,7 @@ import { apiRequest } from './apiClient.js'
 function getAuthToken(token) {
     if (token) return token
     try {
-        return sessionStorage.getItem('mw_access_token') || undefined
+        return localStorage.getItem('mw_access_token') || undefined
     } catch {
         return undefined
     }

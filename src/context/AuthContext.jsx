@@ -17,21 +17,23 @@ const AuthContext = createContext(null)
 const TOKEN_KEY = 'mw_access_token'
 const USER_KEY = 'currentUser'
 
+function readStoredUser() {
+    if (!localStorage.getItem(TOKEN_KEY)) return null
+
+    try {
+        const value = localStorage.getItem(USER_KEY)
+        return value ? JSON.parse(value) : null
+    } catch {
+        return null
+    }
+}
+
 export function AuthProvider({ children }) {
     const [token, setToken] = useState(
-        () => sessionStorage.getItem(TOKEN_KEY)
+        () => localStorage.getItem(TOKEN_KEY)
     )
 
-    const [currentUser, setCurrentUserState] = useState(() => {
-        if (!sessionStorage.getItem(TOKEN_KEY)) return null
-
-        try {
-            const value = sessionStorage.getItem(USER_KEY)
-            return value ? JSON.parse(value) : null
-        } catch {
-            return null
-        }
-    })
+    const [currentUser, setCurrentUserState] = useState(() => readStoredUser())
 
     const [verifiedToken, setVerifiedToken] = useState(null)
     const currentUserRef = useRef(currentUser)
@@ -48,8 +50,8 @@ export function AuthProvider({ children }) {
 
     const setCurrentUser = useCallback((user) => {
         if (!user) {
-            sessionStorage.removeItem(TOKEN_KEY)
-            sessionStorage.removeItem(USER_KEY)
+            localStorage.removeItem(TOKEN_KEY)
+            localStorage.removeItem(USER_KEY)
             refreshPromiseRef.current = null
             setToken(null)
             setVerifiedToken(null)
@@ -58,7 +60,7 @@ export function AuthProvider({ children }) {
         }
 
         // Không tạo phiên đăng nhập giả nếu chưa có JWT.
-        if (!sessionStorage.getItem(TOKEN_KEY)) {
+        if (!localStorage.getItem(TOKEN_KEY)) {
             throw new Error('Vui lòng đăng nhập qua hệ thống.')
         }
 
@@ -66,12 +68,12 @@ export function AuthProvider({ children }) {
         delete safeUser.password
         delete safeUser.passwordHash
 
-        sessionStorage.setItem(USER_KEY, JSON.stringify(safeUser))
+        localStorage.setItem(USER_KEY, JSON.stringify(safeUser))
         setCurrentUserState(safeUser)
     }, [])
 
     const syncSafeUser = useCallback((user) => {
-        if (!user || !sessionStorage.getItem(TOKEN_KEY)) return
+        if (!user || !localStorage.getItem(TOKEN_KEY)) return
         const safeUser = { ...user }
         delete safeUser.password
         delete safeUser.passwordHash
@@ -104,8 +106,8 @@ export function AuthProvider({ children }) {
         delete safeUser.password
         delete safeUser.passwordHash
 
-        sessionStorage.setItem(TOKEN_KEY, data.token)
-        sessionStorage.setItem(
+        localStorage.setItem(TOKEN_KEY, data.token)
+        localStorage.setItem(
             USER_KEY,
             JSON.stringify(safeUser)
         )
@@ -204,6 +206,26 @@ export function AuthProvider({ children }) {
             document.removeEventListener('visibilitychange', handleVisibility)
         }
     }, [token, refreshCurrentUser])
+
+    // Đồng bộ phiên đăng nhập/đăng xuất giữa các tab trong cùng trình duyệt
+    useEffect(() => {
+        const handleStorage = (event) => {
+            if (event.key !== TOKEN_KEY && event.key !== USER_KEY && event.key !== null) {
+                return
+            }
+            const nextToken = localStorage.getItem(TOKEN_KEY)
+            const nextUser = readStoredUser()
+            refreshPromiseRef.current = null
+            setToken(nextToken)
+            setCurrentUserState(nextUser)
+            if (!nextToken) {
+                setVerifiedToken(null)
+            }
+        }
+
+        window.addEventListener('storage', handleStorage)
+        return () => window.removeEventListener('storage', handleStorage)
+    }, [])
 
     const authLoading = Boolean(token) && verifiedToken !== token
 

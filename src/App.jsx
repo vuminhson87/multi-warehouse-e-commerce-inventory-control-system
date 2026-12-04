@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import {
   BrowserRouter,
   Routes,
   Route,
+  useLocation,
 } from 'react-router-dom'
 import LoginPage from './pages/LoginPage'
 import ProductCatalogPage from './pages/ProductCatalogPage'
@@ -37,6 +39,23 @@ import CustomerLayout from './layouts/CustomerLayout'
 import AdminLayout from './layouts/AdminLayout'
 import WarehouseLayout from './layouts/WarehouseLayout'
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' })
+        return
+      }
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [pathname, hash])
+
+  return null
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -44,6 +63,7 @@ function App() {
         <CartProvider>
           <WishlistProvider>
             <BrowserRouter>
+                <ScrollToTop />
                 <Routes>
                   <Route element={<CustomerLayout />}>
                     <Route path="/" element={<HomePage />} />
