@@ -294,9 +294,6 @@ function RegisterModal({ onClose, onSwitchToLogin, onSuccess }) {
                                     value={username}
                                     onChange={handleUsernameChange}
                                 />
-                                <p className="login-field-hint">
-                                    Tự động gợi ý từ phần trước @gmail.com, bạn có thể đổi tùy thích.
-                                </p>
                             </div>
 
                             <div className="login-modal-field">
