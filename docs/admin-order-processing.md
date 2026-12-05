@@ -111,6 +111,8 @@ cd backend
 npm.cmd run test:ui:order-confirmation
 ```
 
-## Phạm vi chưa có
+## Phạm vi mở rộng đã bổ sung
 
-Trang Admin hiện hỗ trợ chuyển `Paid → Processing` và xem danh sách đơn `Processing`; trang theo dõi Customer có nút xác nhận `Processing → Completed`. Theo dõi chi tiết tiến độ giao/nhận hàng và lịch sử thao tác Admin chưa nằm trong phần triển khai này.
+Ngoài luồng `Paid → Processing` và `Processing → Completed` nêu trên, hệ thống đã bổ sung thêm:
+- **Theo dõi tiến độ giao vận 6 chặng (`OrderTrackingEvent`):** Endpoint `POST /api/admin/orders/:orderId/tracking` cho phép Admin và Warehouse Manager (trong phạm vi kho phụ trách) cập nhật chặng giao hàng, vị trí và mã vận đơn.
+- **Nhật ký thao tác quản trị (`AdminAuditLog`):** Tự động ghi nhận lịch sử chuyển trạng thái, cập nhật vận đơn, quản lý sản phẩm và phân công kho tại `/admin/audit-logs`.

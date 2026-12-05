@@ -1,11 +1,4 @@
-// M3 - Nguyễn Anh Quân: Tầng lưu trữ Idempotency chống xử lý lặp (double submit / callback lặp).
-// Truy vết: BR-03, BR-04, BR-06, NFR-REL-01, Test T19.
-//
-// Phục vụ M2 cho 3 thao tác: CREATE_ORDER, PAY_ORDER, CANCEL_ORDER.
-// - Khóa duy nhất theo `(userId, operation, key)`.
-// - Nếu gửi lại cùng `key` nhưng khác payload (`requestHash` khác) → ném IDEMPOTENCY_CONFLICT (409).
-// - Nếu gửi lại cùng `key` + cùng `requestHash` và đã có `responseBody` → trả lại kết quả cũ,
-//   không chạy lại nghiệp vụ trừ/hoàn kho.
+// Chống xử lý lặp (double submit / callback lặp) theo khóa (userId, operation, key).
 
 import crypto from 'node:crypto'
 import { AppError, ErrorCodes } from './errors.js'
@@ -38,13 +31,6 @@ function isUniqueConstraintError(error) {
     )
 }
 
-/**
- * Bắt đầu hoặc lấy lại bản ghi idempotency cho `(userId, operation, key)`.
- * - Nếu chưa có → tạo bản ghi mới (`completedAt = null`) và trả `{ status: 'STARTED', record }`.
- * - Nếu đã có và `requestHash` khác → ném `AppError(IDEMPOTENCY_CONFLICT)`.
- * - Nếu đã có và đã hoàn tất (`completedAt !== null`) → trả `{ status: 'COMPLETED', record }`.
- * - Nếu đã có nhưng chưa hoàn tất (request đồng thời đang xử lý) → trả `{ status: 'IN_PROGRESS', record }`.
- */
 export async function claimIdempotencyKey(
     client,
     { userId, operation, key, payload, orderId = null }
@@ -114,9 +100,6 @@ export async function claimIdempotencyKey(
     }
 }
 
-/**
- * Lưu kết quả phản hồi của thao tác để các lần gửi lặp sau trả về y hệt mà không thực thi lại.
- */
 export async function completeIdempotencyKey(
     client,
     { id, orderId = undefined, responseStatus = 200, responseBody }

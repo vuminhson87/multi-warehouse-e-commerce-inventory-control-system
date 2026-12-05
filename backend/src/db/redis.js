@@ -1,13 +1,4 @@
-// M3 - Nguyễn Anh Quân: Tầng Redis cache cho dữ liệu đọc (catalog, tổng hợp tồn kho).
-// Truy vết: NFR-PER-01, NFR-PER-06, BR-12.
-//
-// Nguyên tắc bắt buộc:
-// 1. Redis CHỈ dùng để cache dữ liệu đọc; TUYỆT ĐỐI KHÔNG dùng để quyết định reserve/checkout.
-//    PostgreSQL là nguồn sự thật duy nhất (Single Source of Truth).
-// 2. Khi Redis tắt hoặc gặp sự cố mạng, các hàm tự động fallback sang đọc DB trực tiếp (fail-open
-//    cho cache đọc, không làm gián đoạn hệ thống).
-// 3. Sau mỗi transaction làm thay đổi tồn kho hoặc sản phẩm (SAU KHI COMMIT), service gọi
-//    invalidateInventoryCache() hoặc invalidateProductCache() để xóa các key liên quan.
+// Redis cache-aside cho dữ liệu đọc (catalog, tổng hợp tồn kho); không dùng để quyết định reserve/checkout.
 
 import Redis from 'ioredis'
 
@@ -31,10 +22,6 @@ export function loadCacheConfig(env = globalThis.process?.env ?? {}) {
         inventoryTtlSeconds: Number.isInteger(inventoryTtl) && inventoryTtl > 0 ? inventoryTtl : 15,
     })
 }
-
-// ---------------------------------------------------------------------------
-// Cache store (Redis thật hoặc In-memory dùng cho môi trường không bật Redis / test)
-// ---------------------------------------------------------------------------
 
 export function createMemoryCacheStore() {
     const entries = new Map()
@@ -77,6 +64,22 @@ export function createMemoryCacheStore() {
         async disconnect() {
             entries.clear()
         },
+    }
+}
+
+export function createNoopCacheStore() {
+    return {
+        async get() {
+            return null
+        },
+        async set() {},
+        async del() {
+            return 0
+        },
+        async delByPrefix() {
+            return 0
+        },
+        async disconnect() {},
     }
 }
 
@@ -130,8 +133,8 @@ export function getDefaultCacheStore(env = globalThis.process?.env ?? {}) {
 
     const config = loadCacheConfig(env)
 
-    if (!config.enabled) {
-        defaultStore = createMemoryCacheStore()
+    if (!config.enabled || env.VITEST === 'true') {
+        defaultStore = createNoopCacheStore()
         return defaultStore
     }
 
@@ -148,9 +151,16 @@ export function getDefaultCacheStore(env = globalThis.process?.env ?? {}) {
     return defaultStore
 }
 
-// ---------------------------------------------------------------------------
-// Key builders
-// ---------------------------------------------------------------------------
+export async function disconnectDefaultCacheStore() {
+    if (!defaultStore) return
+    const store = defaultStore
+    defaultStore = null
+    await store.disconnect?.()
+}
+
+export function resetDefaultCacheStore() {
+    defaultStore = null
+}
 
 export const CacheKeys = Object.freeze({
     catalogList({ search = '', category = '', page = 1, limit = 20 } = {}) {
@@ -161,8 +171,11 @@ export const CacheKeys = Object.freeze({
     catalogDetail(productId) {
         return `${CachePrefix.CATALOG_DETAIL}${productId}`
     },
-    inventorySummary() {
-        return CachePrefix.INVENTORY_SUMMARY
+    inventorySummary({ warehouseId, productId } = {}) {
+        if (warehouseId === undefined && productId === undefined) {
+            return CachePrefix.INVENTORY_SUMMARY
+        }
+        return `${CachePrefix.INVENTORY_SUMMARY}:wh=${warehouseId ?? 'all'}:p=${productId ?? 'all'}`
     },
     inventoryByWarehouse(warehouseId) {
         return `${CachePrefix.INVENTORY_BY_WAREHOUSE}${warehouseId}`
@@ -172,16 +185,7 @@ export const CacheKeys = Object.freeze({
     },
 })
 
-// ---------------------------------------------------------------------------
-// Cache-aside helper & Invalidation
-// ---------------------------------------------------------------------------
-
-/**
- * Đọc qua cache (cache-aside):
- * - Nếu trúng cache → trả dữ liệu đã parse.
- * - Nếu trượt hoặc lỗi Redis → gọi `loader()` lấy từ PostgreSQL rồi lưu lại với `ttlSeconds`.
- * KHÔNG bao giờ dùng hàm này cho bước kiểm kho/giữ hàng trong checkout!
- */
+// Đọc qua cache-aside, tự fallback PostgreSQL khi Redis lỗi (fail-open).
 export async function getOrSetCache(key, ttlSeconds, loader, { store = getDefaultCacheStore() } = {}) {
     if (typeof loader !== 'function') {
         throw new TypeError('loader phải là hàm tải dữ liệu từ PostgreSQL.')
@@ -193,26 +197,23 @@ export async function getOrSetCache(key, ttlSeconds, loader, { store = getDefaul
             return JSON.parse(cached)
         }
     } catch {
-        // Lỗi Redis hoặc JSON hỏng → bỏ qua cache, đọc thẳng PostgreSQL.
+        // Fallback đọc thẳng PostgreSQL.
     }
 
     const freshData = await loader()
 
-    if (freshData !== undefined) {
+    if (freshData !== undefined && freshData !== null) {
         try {
             await store.set(key, JSON.stringify(freshData), ttlSeconds)
         } catch {
-            // Không làm hỏng request nếu ghi cache thất bại.
+            // Bỏ qua lỗi ghi cache.
         }
     }
 
     return freshData
 }
 
-/**
- * Xóa cache tồn kho và chi tiết/danh sách sản phẩm bị ảnh hưởng sau khi reserve/release/consume/restore/restock.
- * Nhận `affected = { warehouseIds, productIds }` trả về từ các hàm ghi trong `inventory.repository.js`.
- */
+// Xóa cache tồn kho và catalog liên quan sau khi commit DB.
 export async function invalidateInventoryCache(
     { warehouseIds = [], productIds = [] } = {},
     { store = getDefaultCacheStore() } = {}
@@ -226,16 +227,13 @@ export async function invalidateInventoryCache(
 
     try {
         await store.del(keysToDelete)
-        // Danh sách catalog có kèm trạng thái inStock nên cũng cần làm mới.
+        await store.delByPrefix(CachePrefix.INVENTORY_SUMMARY)
         await store.delByPrefix(CachePrefix.CATALOG_LIST)
     } catch {
-        // Lỗi mạng Redis không được làm thất bại thao tác DB đã commit.
+        // Bỏ qua lỗi Redis để không ảnh hưởng kết quả DB đã commit.
     }
 }
 
-/**
- * Xóa cache sản phẩm khi Admin thêm/sửa/ngừng kinh doanh sản phẩm (UC07 – SR-PROD-01..03).
- */
 export async function invalidateProductCache(
     { productIds = [] } = {},
     { store = getDefaultCacheStore() } = {}
@@ -250,6 +248,7 @@ export async function invalidateProductCache(
             )
         }
         await store.del(CacheKeys.inventorySummary())
+        await store.delByPrefix(CachePrefix.INVENTORY_SUMMARY)
         await store.delByPrefix(CachePrefix.CATALOG_LIST)
     } catch {
         // Bỏ qua lỗi cache.

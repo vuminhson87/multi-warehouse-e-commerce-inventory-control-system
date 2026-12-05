@@ -1,0 +1,712 @@
+/* ===== Bento Video Showcase trên Trang chủ ===== */
+
+.hvs-section {
+    scroll-margin-top: 88px;
+}
+
+.hvs-tabs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.hvs-section .hvs-tab {
+    padding: 6px 12px;
+    border: 1px solid #e4e4e7;
+    border-radius: 9999px;
+    background: #ffffff;
+    color: #52525b;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+        background-color 220ms ease,
+        color 220ms ease,
+        border-color 220ms ease,
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.hvs-section .hvs-tab:hover {
+    border-color: #a1a1aa;
+    color: #09090b;
+    transform: translateY(-1px);
+}
+
+.hvs-section .hvs-tab.is-active {
+    background: #111111;
+    border-color: #111111;
+    color: #ffffff;
+}
+
+.hvs-bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+/* ----- Khối trái lớn (Video Player / Studio Stage) ----- */
+
+.hvs-main {
+    position: relative;
+    min-height: 430px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #0c1210;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+}
+
+.hvs-player-wrap {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 430px;
+    background: #09090b;
+}
+
+.hvs-iframe {
+    width: 100%;
+    flex: 1;
+    min-height: 360px;
+    border: 0;
+    display: block;
+}
+
+.hvs-playing-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: #111614;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    flex-wrap: wrap;
+}
+
+.hvs-playing-product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: 13.5px;
+}
+
+.hvs-playing-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    flex-shrink: 0;
+}
+
+.hvs-playing-name {
+    font-weight: 600;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hvs-playing-price {
+    color: #fbbf24;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.hvs-playing-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.hvs-section .hvs-close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 220ms ease, transform 220ms ease !important;
+}
+
+.hvs-section .hvs-close-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    transform: scale(1.06);
+}
+
+/* Studio Preview Stage */
+
+.hvs-stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 22px 26px 24px;
+    background: #0d1612;
+    overflow: hidden;
+}
+
+.hvs-stage__poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    opacity: 0.68;
+    transform: scale(1.03);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.hvs-stage__scrim {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(90deg, rgba(9, 14, 12, 0.86) 0%, rgba(9, 14, 12, 0.56) 54%, rgba(9, 14, 12, 0.16) 100%),
+        linear-gradient(180deg, rgba(9, 14, 12, 0.18) 0%, rgba(9, 14, 12, 0.62) 100%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.hvs-stage__glow {
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    right: -40px;
+    top: -60px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, transparent 68%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.hvs-stage__top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.hvs-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    color: #f4f4f5;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.hvs-badge--compact {
+    padding: 5px 10px;
+    font-size: 11.5px;
+    gap: 6px;
+}
+
+.hvs-badge__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+}
+
+.hvs-counter {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.72);
+    font-variant-numeric: tabular-nums;
+}
+
+.hvs-stage__visual {
+    position: absolute;
+    right: 36px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 280px;
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.92;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.hvs-stage__visual img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.55));
+}
+
+.hvs-stage__copy {
+    position: relative;
+    z-index: 2;
+    max-width: 58%;
+    margin: 24px 0 22px;
+}
+
+.hvs-eyebrow {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #a1a1aa;
+}
+
+.hvs-title {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 2.6vw, 34px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+}
+
+.hvs-subtitle {
+    margin: 0 0 20px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #d4d4d8;
+}
+
+.hvs-section .hvs-play-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px 10px 12px;
+    border: none;
+    border-radius: 9999px;
+    background: #ffffff;
+    color: #09090b;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease !important;
+}
+
+.hvs-section .hvs-play-cta:hover {
+    background: #f4f4f5;
+    transform: translateY(-2px) scale(1.02);
+}
+
+.hvs-play-cta__icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #111111;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 2px;
+}
+
+/* Floating Product Card inside Stage */
+
+.hvs-floating-card {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+    width: fit-content;
+    padding: 10px 12px 10px 10px;
+    border-radius: 14px;
+    background: rgba(24, 24, 27, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px);
+}
+
+.hvs-floating-card__thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #ffffff;
+    padding: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.hvs-floating-card__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.hvs-floating-card__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.hvs-floating-card__label {
+    font-size: 11px;
+    color: #a1a1aa;
+}
+
+.hvs-floating-card__row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+}
+
+.hvs-floating-card__row strong {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.hvs-floating-card__price {
+    color: #fbbf24;
+    font-weight: 700;
+}
+
+.hvs-section .hvs-pill-btn {
+    padding: 8px 16px;
+    border-radius: 9999px;
+    background: #ffffff;
+    color: #09090b;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.hvs-section .hvs-pill-btn:hover {
+    background: #e4e4e7;
+    transform: translateY(-1px);
+}
+
+/* ----- Cột phải: Video kế tiếp + Tồn kho 3 tổng kho ----- */
+
+.hvs-side {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.hvs-section .hvs-next-card {
+    position: relative;
+    flex: 1;
+    min-height: 205px;
+    padding: 18px 20px;
+    border: none;
+    border-radius: 18px;
+    overflow: hidden;
+    background: linear-gradient(135deg, #101815 0%, #0d1210 100%);
+    color: #ffffff;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease !important;
+}
+
+.hvs-section .hvs-next-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 14px 28px rgba(9, 9, 11, 0.16);
+}
+
+.hvs-next-card__bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.55;
+    pointer-events: none;
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease !important;
+}
+
+.hvs-section .hvs-next-card:hover .hvs-next-card__bg {
+    transform: scale(1.06);
+    opacity: 0.72;
+}
+
+.hvs-next-card__bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.hvs-next-card__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10, 15, 13, 0.28) 0%, rgba(10, 15, 13, 0.88) 100%);
+    pointer-events: none;
+}
+
+.hvs-next-card__top,
+.hvs-next-card__bottom {
+    position: relative;
+    z-index: 2;
+}
+
+.hvs-next-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.hvs-next-card__play {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #09090b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 2px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.hvs-section .hvs-next-card:hover .hvs-next-card__play {
+    transform: scale(1.1);
+}
+
+.hvs-next-card__eyebrow {
+    margin: 0 0 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #a1a1aa;
+}
+
+.hvs-next-card__name {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.hvs-next-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.hvs-next-card__price {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fbbf24;
+}
+
+.hvs-next-card__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: #e4e4e7;
+}
+
+/* ----- Thẻ tồn kho 3 tổng kho ----- */
+
+.hvs-stock-card {
+    padding: 18px 20px;
+    border-radius: 18px;
+    background: #f8f8f6;
+    border: 1px solid #e7e7e4;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hvs-stock-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.hvs-stock-card__eyebrow {
+    margin: 0 0 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #71717a;
+}
+
+.hvs-stock-card__title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #111111;
+}
+
+.hvs-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    background: #ecfdf5;
+    border: 1px solid #bbf7d0;
+    color: #047857;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.hvs-live-pill__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+}
+
+.hvs-stock-card__product {
+    margin: 0;
+    font-size: 12.5px;
+    color: #52525b;
+}
+
+.hvs-stock-card__product strong {
+    color: #111111;
+}
+
+.hvs-stock-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.hvs-stock-item__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.hvs-stock-item__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #52525b;
+    font-weight: 500;
+}
+
+.hvs-stock-item.is-top .hvs-stock-item__name {
+    color: #111111;
+    font-weight: 600;
+}
+
+.hvs-stock-item__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #a1a1aa;
+}
+
+.hvs-stock-item.is-top .hvs-stock-item__dot {
+    background: #10b981;
+}
+
+.hvs-stock-item__qty {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111111;
+    font-variant-numeric: tabular-nums;
+}
+
+.hvs-stock-bar {
+    width: 100%;
+    height: 5px;
+    border-radius: 9999px;
+    background: #e4e4e7;
+    overflow: hidden;
+}
+
+.hvs-stock-bar__fill {
+    display: block;
+    height: 100%;
+    border-radius: 9999px;
+    background: #a1a1aa;
+    transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.hvs-stock-item.is-top .hvs-stock-bar__fill {
+    background: #111111;
+}
+
+/* ----- Responsive ----- */
+
+@media (max-width: 1023px) {
+    .hvs-bento {
+        grid-template-columns: 1fr;
+    }
+
+    .hvs-side {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .hvs-main {
+        min-height: 380px;
+    }
+
+    .hvs-stage {
+        padding: 18px;
+    }
+
+    .hvs-stage__visual {
+        width: 170px;
+        height: 150px;
+        right: 12px;
+        top: 28%;
+        opacity: 0.4;
+    }
+
+    .hvs-stage__copy {
+        max-width: 100%;
+        margin: 16px 0 18px;
+    }
+
+    .hvs-floating-card {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .hvs-side {
+        grid-template-columns: 1fr;
+    }
+}

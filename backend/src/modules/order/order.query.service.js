@@ -3,14 +3,8 @@ import businessConfig from '../../config/business.js'
 import { AppError, ErrorCodes, validationError } from '../../shared/errors.js'
 import { parsePositiveIntId, validateListQuery } from './order.validator.js'
 import { OrderStatus, PaymentAttemptStatus } from './order.constants.js'
-
-const orderInclude = {
-  fulfillmentWarehouse: { select: { id: true, name: true } },
-  customer: { select: { username: true } },
-  items: { orderBy: { productId: 'asc' } },
-  reservations: { orderBy: { createdAt: 'desc' } },
-  payments: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
-}
+import { buildOrderPaymentQr } from '../payment/payment-qr.js'
+import { findOrderForCustomer, listOrdersWithTotal } from './order.repository.js'
 
 function formatOrder(order, { detail = false } = {}) {
   const now = Date.now()
@@ -37,7 +31,19 @@ function formatOrder(order, { detail = false } = {}) {
   const result = {
     orderId: order.id,
     status: order.status,
+    voucherCode: order.voucherCode ?? null,
+    discountAmount: order.discountAmount ? order.discountAmount.toFixed(2) : '0.00',
     totalAmount: order.totalAmount.toFixed(2),
+    shippingAddress:
+      order.shippingFullName || order.shippingAddressLine
+        ? {
+            fullName: order.shippingFullName ?? null,
+            phone: order.shippingPhone ?? null,
+            province: order.shippingProvince ?? null,
+            addressLine: order.shippingAddressLine ?? null,
+            note: order.shippingNote ?? null,
+          }
+        : null,
     currency: 'VND',
     warehouseId: order.fulfillmentWarehouseId,
     fulfillmentWarehouseName: order.fulfillmentWarehouse.name,
@@ -46,6 +52,7 @@ function formatOrder(order, { detail = false } = {}) {
     items: order.items.map(i => ({
       productId: i.productId,
       productName: i.productNameSnapshot,
+      imageUrl: i.product?.imageUrl ?? null,
       unitPrice: i.unitPriceSnapshot.toFixed(2),
       quantity: i.quantity,
       lineTotal: i.lineTotal.toFixed(2),
@@ -57,10 +64,20 @@ function formatOrder(order, { detail = false } = {}) {
     paymentInProgress: pendingPayment,
     canPay: isPending && !pendingPayment,
     canCancel: cancellable,
+    paymentQr: detail ? buildOrderPaymentQr(order) : null,
     paymentCount: order.payments.length,
     payments: detail
       ? paymentHistory.slice(0, businessConfig.maxPaymentsInOrderDetail)
       : paymentHistory,
+    trackingEvents: (order.trackingEvents ?? []).map(event => ({
+      id: event.id,
+      stage: event.stage,
+      note: event.note,
+      location: event.location ?? null,
+      trackingCode: event.trackingCode ?? null,
+      actorUsername: event.actor?.username ?? null,
+      createdAt: event.createdAt.toISOString(),
+    })),
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
     paidAt: order.paidAt?.toISOString() ?? null,
@@ -70,25 +87,40 @@ function formatOrder(order, { detail = false } = {}) {
 }
 
 export async function listCustomerOrders(customerId, query) {
-  const { page, limit, status } = validateListQuery(query)
-  const where = { customerId, ...(status ? { status } : {}) }
-  const [orders, total] = await prisma.$transaction([
-    prisma.order.findMany({
-      where,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: (page - 1) * limit,
-      take: limit,
-      include: orderInclude,
-    }),
-    prisma.order.count({ where }),
-  ])
+  const { page, limit, status, search } = validateListQuery(query)
+  const rawIdMatch = search ? /^#?(\d+)$/.exec(search) : null
+  const parsedId = rawIdMatch ? Number(rawIdMatch[1]) : null
+  const numericId =
+    parsedId && Number.isSafeInteger(parsedId) && parsedId >= 1 && parsedId <= 2147483647
+      ? parsedId
+      : null
+
+  const where = {
+    customerId,
+    ...(status ? { status } : {}),
+    ...(search
+      ? {
+          OR: [
+            ...(numericId ? [{ id: numericId }] : []),
+            {
+              items: {
+                some: {
+                  productNameSnapshot: { contains: search, mode: 'insensitive' },
+                },
+              },
+            },
+          ],
+        }
+      : {}),
+  }
+  const [orders, total] = await listOrdersWithTotal(prisma, { where, page, limit })
   return {
     orders: orders.map(order => formatOrder(order)),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   }
 }
 
-export async function listAdminOrders(query = {}) {
+export async function listAdminOrders(query = {}, { warehouseId } = {}) {
   const { page, limit, status } = validateListQuery(query)
   const orderStatus = status ?? OrderStatus.PAID
 
@@ -98,17 +130,13 @@ export async function listAdminOrders(query = {}) {
     ])
   }
 
-  const where = { status: orderStatus }
-  const [orders, total] = await prisma.$transaction([
-    prisma.order.findMany({
-      where,
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip: (page - 1) * limit,
-      take: limit,
-      include: orderInclude,
-    }),
-    prisma.order.count({ where }),
-  ])
+  const where = {
+    status: orderStatus,
+    ...(warehouseId !== undefined && warehouseId !== null
+      ? { fulfillmentWarehouseId: warehouseId }
+      : {}),
+  }
+  const [orders, total] = await listOrdersWithTotal(prisma, { where, page, limit })
 
   return {
     orders: orders.map(order => formatOrder(order)),
@@ -118,10 +146,7 @@ export async function listAdminOrders(query = {}) {
 
 export async function getCustomerOrderDetail(customerId, rawOrderId) {
   const orderId = parsePositiveIntId(rawOrderId, 'orderId')
-  const order = await prisma.order.findFirst({
-    where: { id: orderId, customerId },
-    include: orderInclude,
-  })
+  const order = await findOrderForCustomer(prisma, orderId, customerId)
   if (!order) {
     throw new AppError(ErrorCodes.ORDER_NOT_FOUND, 'Không tìm thấy đơn hàng.')
   }

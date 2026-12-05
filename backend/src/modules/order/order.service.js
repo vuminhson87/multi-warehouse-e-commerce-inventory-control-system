@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 
 
 import { runInTransaction } from '../../db/transaction.js'
+import { invalidateInventoryCache } from '../../db/redis.js'
 import businessConfig from '../../config/business.js'
 import { AppError, ErrorCodes } from '../../shared/errors.js'
 
@@ -12,6 +13,13 @@ import {
 } from '../../shared/idempotency.repository.js'
 
 import { reserveForNewOrder } from '../inventory/inventory.repository.js'
+import {
+  createOrderWithItems,
+  findActiveProductsByIds,
+  findOrderForCustomer,
+  lockVoucherByCode,
+  markVoucherUsed,
+} from './order.repository.js'
 import { validateCheckoutBody } from './order.validator.js'
 
 function formatOrder(order) {
@@ -24,7 +32,19 @@ function formatOrder(order) {
   return {
     orderId: order.id,
     status: order.status,
+    voucherCode: order.voucherCode ?? null,
+    discountAmount: order.discountAmount ? order.discountAmount.toFixed(2) : '0.00',
     totalAmount: order.totalAmount.toFixed(2),
+    shippingAddress:
+      order.shippingFullName || order.shippingAddressLine
+        ? {
+            fullName: order.shippingFullName ?? null,
+            phone: order.shippingPhone ?? null,
+            province: order.shippingProvince ?? null,
+            addressLine: order.shippingAddressLine ?? null,
+            note: order.shippingNote ?? null,
+          }
+        : null,
     currency: 'VND',
     hasActiveReservation: Boolean(activeReservation),
     reservationExpiresAt:
@@ -55,21 +75,15 @@ function formatOrder(order) {
 }
 
 async function getOrderDetail(client, orderId, customerId) {
-  const order = await client.order.findFirst({
-    where: {
-      id: orderId,
-      customerId,
+  const order = await findOrderForCustomer(client, orderId, customerId, {
+    items: {
+      orderBy: { productId: 'asc' },
     },
-    include: {
-      items: {
-        orderBy: { productId: 'asc' },
-      },
-      reservations: {
-        orderBy: { createdAt: 'desc' },
-      },
-      payments: {
-        orderBy: { createdAt: 'desc' },
-      },
+    reservations: {
+      orderBy: { createdAt: 'desc' },
+    },
+    payments: {
+      orderBy: { createdAt: 'desc' },
     },
   })
 
@@ -91,7 +105,11 @@ export async function createCheckoutOrder(customerId, body) {
       userId: customerId,
       operation: 'CREATE_ORDER',
       key: input.idempotencyKey,
-      payload: { items: input.items },
+      payload: {
+        items: input.items,
+        ...(input.voucherCode ? { voucherCode: input.voucherCode } : {}),
+        ...(input.shippingAddress ? { shippingAddress: input.shippingAddress } : {}),
+      },
     })
 
     // Request đã xử lý: trả về đơn cũ, không giữ hàng lần nữa.
@@ -126,12 +144,7 @@ export async function createCheckoutOrder(customerId, body) {
       (item) => item.productId
     )
 
-    const products = await tx.product.findMany({
-      where: {
-        id: { in: productIds },
-        isActive: true,
-      },
-    })
+    const products = await findActiveProductsByIds(tx, productIds)
 
     if (products.length !== input.items.length) {
       throw new AppError(
@@ -144,14 +157,14 @@ export async function createCheckoutOrder(customerId, body) {
       products.map((product) => [product.id, product])
     )
 
-    let totalAmount = new Prisma.Decimal(0)
+    let subtotalAmount = new Prisma.Decimal(0)
 
     const snapshotItems = input.items.map((item) => {
       const product = productMap.get(item.productId)
 
       const lineTotal = product.price.mul(item.quantity)
 
-      totalAmount = totalAmount.add(lineTotal)
+      subtotalAmount = subtotalAmount.add(lineTotal)
 
       return {
         productId: product.id,
@@ -162,32 +175,80 @@ export async function createCheckoutOrder(customerId, body) {
       }
     })
 
+    let discountAmount = new Prisma.Decimal(0)
+    let appliedVoucher = null
+
+    if (input.voucherCode) {
+      const voucher = await lockVoucherByCode(tx, input.voucherCode)
+      if (!voucher || voucher.userId !== customerId) {
+        throw new AppError(
+          ErrorCodes.INVALID_ORDER_STATE,
+          'Mã giảm giá không tồn tại hoặc không thuộc tài khoản của bạn.'
+        )
+      }
+      if (voucher.usedAt) {
+        throw new AppError(
+          ErrorCodes.INVALID_ORDER_STATE,
+          'Mã giảm giá này đã được sử dụng.'
+        )
+      }
+      if (new Date(voucher.expiresAt).getTime() <= Date.now()) {
+        throw new AppError(
+          ErrorCodes.INVALID_ORDER_STATE,
+          'Mã giảm giá đã hết hạn sử dụng.'
+        )
+      }
+
+      appliedVoucher = voucher
+      discountAmount = subtotalAmount
+        .mul(voucher.discountPercent)
+        .div(100)
+        .toDecimalPlaces(0, Prisma.Decimal.ROUND_HALF_UP)
+
+      if (discountAmount.gt(subtotalAmount)) {
+        discountAmount = subtotalAmount
+      }
+    }
+
+    const totalAmount = subtotalAmount.sub(discountAmount)
+
     const expiresAt = new Date(
       Date.now() +
         businessConfig.reservationTtlMinutes * 60 * 1000
     )
 
-    // Repository Member 3 xử lý khóa tồn kho,
-    // lựa chọn kho và ghi reservation.
     const reservationResult = await reserveForNewOrder(tx, {
       items: input.items,
       expiresAt,
       actorUserId: customerId,
 
       createOrder: async (client, { warehouseId }) => {
-        return client.order.create({
-          data: {
-            customerId,
-            fulfillmentWarehouseId: warehouseId,
-            status: 'PendingPayment',
-            totalAmount,
-            items: {
-              create: snapshotItems,
-            },
+        return createOrderWithItems(client, {
+          customerId,
+          fulfillmentWarehouseId: warehouseId,
+          status: 'PendingPayment',
+          voucherCode: appliedVoucher ? appliedVoucher.code : null,
+          discountAmount,
+          totalAmount,
+          ...(input.shippingAddress
+            ? {
+                shippingFullName: input.shippingAddress.fullName,
+                shippingPhone: input.shippingAddress.phone,
+                shippingProvince: input.shippingAddress.province,
+                shippingAddressLine: input.shippingAddress.addressLine,
+                shippingNote: input.shippingAddress.note,
+              }
+            : {}),
+          items: {
+            create: snapshotItems,
           },
         })
       },
     })
+
+    if (appliedVoucher) {
+      await markVoucherUsed(tx, appliedVoucher.id, reservationResult.order.id)
+    }
 
     const data = await getOrderDetail(
       tx,
@@ -213,8 +274,16 @@ export async function createCheckoutOrder(customerId, body) {
     return {
       statusCode: 201,
       data: responseBody.data,
+      affected: reservationResult.affected,
     }
   })
 
-  return result
+  if (result.affected?.warehouseIds?.length || result.affected?.productIds?.length) {
+    await invalidateInventoryCache(result.affected)
+  }
+
+  return {
+    statusCode: result.statusCode,
+    data: result.data,
+  }
 }

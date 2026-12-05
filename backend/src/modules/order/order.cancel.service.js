@@ -1,5 +1,6 @@
 
 import { runInTransaction } from '../../db/transaction.js'
+import { invalidateInventoryCache } from '../../db/redis.js'
 
 import { AppError, ErrorCodes } from '../../shared/errors.js'
 
@@ -25,6 +26,12 @@ import {
   parsePositiveIntId,
   validateCancelBody,
 } from './order.validator.js'
+import {
+  findOrderByIdOrThrow,
+  lockOrderForCustomer,
+  restoreVoucherForCancelledOrder,
+  updateOrderById,
+} from './order.repository.js'
 
 export async function cancelCustomerOrder(
   customerId,
@@ -34,16 +41,10 @@ export async function cancelCustomerOrder(
   const orderId = parsePositiveIntId(rawOrderId, 'orderId')
   const input = validateCancelBody(body)
 
-  return runInTransaction(async (tx) => {
+  const cancelResult = await runInTransaction(async (tx) => {
 
     // Khóa đơn hàng trước khi thay đổi trạng thái.
-    const rows = await tx.$queryRaw`
-      SELECT id
-      FROM orders
-      WHERE id = ${orderId}
-        AND customer_id = ${customerId}
-      FOR UPDATE
-    `
+    const rows = await lockOrderForCustomer(tx, orderId, customerId)
 
     if (rows.length === 0) {
       throw new AppError(
@@ -52,8 +53,7 @@ export async function cancelCustomerOrder(
       )
     }
 
-    const order = await tx.order.findUniqueOrThrow({
-      where: { id: orderId },
+    const order = await findOrderByIdOrThrow(tx, orderId, {
       include: {
         items: true,
         payments: true,
@@ -104,15 +104,17 @@ export async function cancelCustomerOrder(
     }
 
     let inventoryAction = InventoryAction.NONE
+    let affected = null
 
     if (order.status === OrderStatus.PENDING_PAYMENT) {
       // Hàng chưa bán: giải phóng reservation.
-      await releaseReservations(tx, {
+      const released = await releaseReservations(tx, {
         orderId,
         reason: 'RELEASED',
         actorUserId: customerId,
       })
 
+      affected = released?.affected ?? null
       inventoryAction = InventoryAction.RELEASED
     }
 
@@ -130,17 +132,19 @@ export async function cancelCustomerOrder(
         )
       }
 
+      affected = restored?.affected ?? null
       inventoryAction = InventoryAction.RESTORED
     }
 
-    const updated = await tx.order.update({
-      where: { id: orderId },
-      data: {
-        status: OrderStatus.CANCELLED,
-        cancelledAt: new Date(),
-        version: { increment: 1 },
-      },
+    const updated = await updateOrderById(tx, orderId, {
+      status: OrderStatus.CANCELLED,
+      cancelledAt: new Date(),
+      version: { increment: 1 },
     })
+
+    if (order.voucherCode) {
+      await restoreVoucherForCancelledOrder(tx, orderId)
+    }
 
     const responseBody = {
       success: true,
@@ -162,6 +166,16 @@ export async function cancelCustomerOrder(
     return {
       statusCode: 200,
       body: responseBody,
+      affected,
     }
   })
+
+  if (cancelResult.affected?.warehouseIds?.length || cancelResult.affected?.productIds?.length) {
+    await invalidateInventoryCache(cancelResult.affected)
+  }
+
+  return {
+    statusCode: cancelResult.statusCode,
+    body: cancelResult.body,
+  }
 }

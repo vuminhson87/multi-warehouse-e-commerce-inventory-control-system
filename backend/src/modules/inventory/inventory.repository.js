@@ -1,19 +1,10 @@
-// M3 - Nguyễn Anh Quân: Tầng lưu trữ tồn kho – thao tác nguyên tử trên PostgreSQL.
-// Truy vết: SR-INV-01..06, SR-ORD-01..03, SR-PAY-03/04, SR-CAN-03, SR-ALERT-01..03,
-//           BR-01..04, BR-06, BR-07, BR-12, NFR-PER-05, NFR-REL-01/03.
-//
-// Quy ước:
-// - Hàm GHI nhận `tx` (Prisma interactive transaction client) – service (M2) mở transaction bằng
-//   runInTransaction() và gọi các hàm này bên trong, nên order + inventory luôn commit/rollback cùng nhau.
-// - Hàm ĐỌC nhận `client` (prisma hoặc tx).
-// - Chống oversell 3 lớp: (1) khóa hàng SELECT ... FOR UPDATE theo thứ tự cố định,
-//   (2) UPDATE có điều kiện `on_hand - reserved >= q`, (3) CHECK constraint ở DB.
-// - Các hàm release/consume/restore idempotent: gọi lặp không trừ/hoàn hàng hai lần (T19).
-// - Hàm ghi trả về `affected = { warehouseIds, productIds }` để gọi invalidateInventoryCache() SAU commit.
+// Thao tác tồn kho nguyên tử trên PostgreSQL (chống oversell 3 lớp: FOR UPDATE, conditional UPDATE, CHECK constraint).
 
 import { Prisma } from '@prisma/client'
 import { selectFulfillmentWarehouse } from './inventory.policy.js'
 import {
+    assertAdjustmentNote,
+    assertNonNegativeInt,
     assertPositiveQuantity,
     assertThreshold,
     computeAvailable,
@@ -29,10 +20,6 @@ export const MovementType = Object.freeze({
     RESTOCK: 'RESTOCK',
     ADJUST: 'ADJUST',
 })
-
-// ---------------------------------------------------------------------------
-// Tiện ích nội bộ
-// ---------------------------------------------------------------------------
 
 function mapInventoryRow(row) {
     return {
@@ -55,8 +42,6 @@ function assertId(value, field) {
 }
 
 function invariantBroken(detail) {
-    // Không bao giờ được xảy ra nếu dữ liệu nhất quán; ném lỗi thường để transaction rollback
-    // và trả INTERNAL_ERROR (không lộ chi tiết ra client).
     return new Error(`Vi phạm bất biến tồn kho: ${detail}`)
 }
 
@@ -71,10 +56,7 @@ function buildAffected(rows) {
     }
 }
 
-/**
- * Khóa các dòng tồn kho liên quan theo thứ tự (warehouse_id, product_id) để mọi transaction
- * khóa cùng thứ tự → tránh deadlock khi nhiều người checkout đồng thời.
- */
+// Khóa dòng theo thứ tự cố định (warehouse_id, product_id) để tránh deadlock khi checkout đồng thời.
 export async function lockInventoryRows(tx, { productIds, warehouseId } = {}) {
     if (!Array.isArray(productIds) || productIds.length === 0) {
         return []
@@ -95,39 +77,51 @@ export async function lockInventoryRows(tx, { productIds, warehouseId } = {}) {
     return rows.map(mapInventoryRow)
 }
 
-// ---------------------------------------------------------------------------
-// Cảnh báo tồn kho thấp (SR-ALERT-02, BR-07)
-// ---------------------------------------------------------------------------
+// Đồng bộ cảnh báo tồn kho thấp: mở khi available <= threshold, đóng khi vượt ngưỡng.
+export async function syncAllLowStockAlerts(client, { warehouseId, productIds } = {}) {
+    if (warehouseId !== undefined) {
+        assertId(warehouseId, 'warehouseId')
+    }
 
-/**
- * Đồng bộ cảnh báo sau mỗi lần available thay đổi:
- * - available <= threshold và chưa có cảnh báo OPEN → tạo mới (partial unique index chống trùng).
- * - available > threshold → đóng cảnh báo OPEN (RESOLVED).
- */
-export async function syncLowStockAlerts(tx, warehouseId, productIds) {
-    if (!productIds?.length) {
+    if (productIds !== undefined && productIds.length === 0) {
         return
     }
 
-    await tx.$executeRaw`
+    const warehouseTarget = warehouseId ?? null
+    const productFilter = productIds?.length
+        ? Prisma.sql`AND product_id IN (${Prisma.join(productIds)})`
+        : Prisma.empty
+    const alertProductFilter = productIds?.length
+        ? Prisma.sql`AND a.product_id IN (${Prisma.join(productIds)})`
+        : Prisma.empty
+
+    await client.$executeRaw`
         INSERT INTO low_stock_alerts (warehouse_id, product_id, available_at_trigger, threshold, status, created_at)
         SELECT warehouse_id, product_id, on_hand - reserved, low_stock_threshold, 'OPEN', NOW()
         FROM inventories
-        WHERE warehouse_id = ${warehouseId}
-          AND product_id IN (${Prisma.join(productIds)})
+        WHERE (${warehouseTarget}::int IS NULL OR warehouse_id = ${warehouseTarget}::int)
+          ${productFilter}
           AND on_hand - reserved <= low_stock_threshold
         ON CONFLICT (warehouse_id, product_id) WHERE status = 'OPEN' DO NOTHING`
 
-    await tx.$executeRaw`
+    await client.$executeRaw`
         UPDATE low_stock_alerts AS a
         SET status = 'RESOLVED', resolved_at = NOW()
         FROM inventories AS i
         WHERE a.warehouse_id = i.warehouse_id
           AND a.product_id = i.product_id
           AND a.status = 'OPEN'
-          AND a.warehouse_id = ${warehouseId}
-          AND a.product_id IN (${Prisma.join(productIds)})
+          AND (${warehouseTarget}::int IS NULL OR a.warehouse_id = ${warehouseTarget}::int)
+          ${alertProductFilter}
           AND i.on_hand - i.reserved > i.low_stock_threshold`
+}
+
+export async function syncLowStockAlerts(tx, warehouseId, productIds) {
+    if (!productIds?.length) {
+        return
+    }
+
+    await syncAllLowStockAlerts(tx, { warehouseId, productIds })
 }
 
 async function syncAlertsForRows(tx, rows) {
@@ -146,17 +140,7 @@ async function syncAlertsForRows(tx, rows) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Giữ hàng (SR-ORD-01..03, BR-01, BR-02)
-// ---------------------------------------------------------------------------
-
-/**
- * Kiểm tra và giữ hàng ALL-OR-NOTHING tại MỘT kho đủ toàn bộ items.
- * Không trừ on_hand ở bước này (chỉ tăng reserved).
- * Ném AppError OUT_OF_STOCK nếu không kho nào đủ → transaction rollback, không giữ dở.
- *
- * @param preferredWarehouseId  Nếu truyền (ví dụ khi retry giữ kho cũ) thì chỉ xét kho này.
- */
+// Giữ hàng all-or-nothing tại một kho duy nhất đủ toàn bộ đơn (BR-01, BR-02).
 export async function reserveStock(tx, { items, preferredWarehouseId } = {}) {
     const normalized = normalizeItems(items)
     const productIds = normalized.map((item) => item.productId)
@@ -166,7 +150,6 @@ export async function reserveStock(tx, { items, preferredWarehouseId } = {}) {
         warehouseId: preferredWarehouseId ?? undefined,
     })
 
-    // Dùng quy tắc chọn kho của M2 (inventory.policy.js) trên dữ liệu đã khóa.
     const warehouseId = selectFulfillmentWarehouse(lockedRows, normalized)
 
     if (warehouseId === null) {
@@ -191,7 +174,6 @@ export async function reserveStock(tx, { items, preferredWarehouseId } = {}) {
             RETURNING id, warehouse_id, product_id, on_hand, reserved, low_stock_threshold`
 
         if (result.length !== 1) {
-            // Lớp phòng thủ thứ hai: điều kiện không thỏa → hủy toàn bộ transaction.
             throw new AppError(ErrorCodes.OUT_OF_STOCK, 'Sản phẩm vừa hết hàng, vui lòng thử lại.')
         }
 
@@ -201,10 +183,6 @@ export async function reserveStock(tx, { items, preferredWarehouseId } = {}) {
     return { warehouseId, items: normalized, inventories: updatedRows }
 }
 
-/**
- * Ghi stock_reservations + nhật ký RESERVE cho đơn đã có id, rồi đồng bộ cảnh báo.
- * Phải gọi trong CÙNG transaction với reserveStock().
- */
 export async function recordReservations(tx, { orderId, reservation, expiresAt, actorUserId = null }) {
     assertId(orderId, 'orderId')
 
@@ -244,12 +222,7 @@ export async function recordReservations(tx, { orderId, reservation, expiresAt, 
     return buildAffected(inventories)
 }
 
-/**
- * Tiện ích cho checkout (UC04): giữ hàng → tạo đơn → ghi reservation trong cùng transaction,
- * bảo đảm không có hàng giữ "mồ côi" nếu tạo đơn lỗi.
- *
- * @param createOrder async (tx, { warehouseId, items }) => order  (M2 tạo Order + OrderItem, trả về có `id`)
- */
+// Giữ hàng + tạo đơn + ghi reservation trong cùng transaction để tránh hàng giữ mồ côi.
 export async function reserveForNewOrder(tx, { items, expiresAt, actorUserId = null, createOrder }) {
     if (typeof createOrder !== 'function') {
         throw new TypeError('createOrder phải là hàm tạo đơn hàng.')
@@ -268,11 +241,7 @@ export async function reserveForNewOrder(tx, { items, expiresAt, actorUserId = n
     return { order, warehouseId: reservation.warehouseId, items: reservation.items, affected }
 }
 
-/**
- * Giữ lại hàng cho đơn PendingPayment đã bị release (retry thanh toán – UC04 E3/E4, test T07).
- * - Nếu đơn đã có reservation ACTIVE → trả về luôn, không giữ thêm (idempotent).
- * - Mặc định chỉ xét kho cũ (`warehouseId`); việc cho phép chọn kho khác là quyết định của nhóm.
- */
+// Giữ lại hàng cho đơn PendingPayment khi retry thanh toán sau lúc đã release/hết hạn.
 export async function reserveForExistingOrder(tx, { orderId, items, warehouseId, expiresAt, actorUserId = null }) {
     assertId(orderId, 'orderId')
 
@@ -287,10 +256,6 @@ export async function reserveForExistingOrder(tx, { orderId, items, warehouseId,
 
     return { alreadyReserved: false, warehouseId: reservation.warehouseId, affected }
 }
-
-// ---------------------------------------------------------------------------
-// Release / Consume / Restore (SR-PAY-03/04, SR-INV-03, SR-CAN-03, BR-03/04/06)
-// ---------------------------------------------------------------------------
 
 async function lockReservations(tx, orderId, status, expiredBefore) {
     const expiryFilter = expiredBefore ? Prisma.sql`AND expires_at <= ${expiredBefore}` : Prisma.empty
@@ -327,14 +292,7 @@ async function writeMovements(tx, { orderId, type, reservations, afterRows, acto
     })
 }
 
-/**
- * Giải phóng hàng đang giữ của đơn: reserved -= q (on_hand giữ nguyên).
- * Dùng khi: thanh toán thất bại/không hoàn tất (BR-04), hủy PendingPayment (BR-06), hết hạn giữ hàng.
- * Idempotent: không còn reservation ACTIVE → trả count = 0, không đổi tồn kho.
- *
- * @param reason 'RELEASED' (mặc định) hoặc 'EXPIRED'
- * @param expiredBefore chỉ release các reservation có expires_at <= mốc này (dùng cho job hết hạn)
- */
+// Giải phóng reservation (reserved -= q), idempotent khi gọi lặp.
 export async function releaseReservations(tx, { orderId, reason = 'RELEASED', expiredBefore, actorUserId = null }) {
     assertId(orderId, 'orderId')
 
@@ -389,12 +347,7 @@ export async function releaseReservations(tx, { orderId, reason = 'RELEASED', ex
     }
 }
 
-/**
- * Thanh toán thành công (BR-03, SR-INV-03): chuyển hàng giữ thành hàng bán
- * → on_hand -= q, reserved -= q tại kho thực hiện đơn.
- * Idempotent: gọi lặp (callback lặp) trả count = 0, không trừ hai lần.
- * Nếu count = 0 với đơn chưa Paid nghĩa là hàng giữ đã bị release/hết hạn → M2 KHÔNG được chuyển Paid.
- */
+// Chuyển hàng giữ thành đã bán khi thanh toán thành công (on_hand -= q, reserved -= q), idempotent.
 export async function consumeReservations(tx, { orderId, actorUserId = null }) {
     assertId(orderId, 'orderId')
 
@@ -432,7 +385,6 @@ export async function consumeReservations(tx, { orderId, actorUserId = null }) {
     })
 
     await writeMovements(tx, { orderId, type: MovementType.CONSUME, reservations, afterRows, actorUserId })
-    // available không đổi khi consume, nhưng vẫn đồng bộ để chắc chắn đúng trạng thái cảnh báo.
     await syncAlertsForRows(tx, afterRows)
 
     return {
@@ -442,11 +394,7 @@ export async function consumeReservations(tx, { orderId, actorUserId = null }) {
     }
 }
 
-/**
- * Hủy đơn Paid (BR-06, SR-CAN-03): hoàn on_hand += q tại ĐÚNG kho đã trừ (lấy từ reservation CONSUMED).
- * Idempotent: nếu đơn đã có nhật ký RESTORE thì không hoàn lần hai.
- * M2 phải đổi trạng thái đơn sang Cancelled trong CÙNG transaction (NFR-REL-03).
- */
+// Hoàn tồn kho (on_hand += q) đúng kho đã trừ khi hủy đơn Paid, idempotent.
 export async function restoreConsumedStock(tx, { orderId, actorUserId = null }) {
     assertId(orderId, 'orderId')
 
@@ -499,10 +447,6 @@ export async function restoreConsumedStock(tx, { orderId, actorUserId = null }) 
     }
 }
 
-/**
- * Danh sách đơn có reservation ACTIVE đã quá hạn – để job thu hồi (M2) gọi
- * releaseReservations(tx, { orderId, reason: 'EXPIRED', expiredBefore: now }) cho từng đơn.
- */
 export async function findOrdersWithExpiredReservations(client, { now = new Date(), limit = 100 } = {}) {
     const rows = await client.stockReservation.findMany({
         where: { status: 'ACTIVE', expiresAt: { lte: now } },
@@ -514,12 +458,6 @@ export async function findOrdersWithExpiredReservations(client, { now = new Date
 
     return rows.map((row) => row.orderId)
 }
-
-// ---------------------------------------------------------------------------
-// Nhập hàng & ngưỡng (UC08, UC06 – SR-INV-05/06, SR-ALERT-01)
-// Phân quyền kho (Manager chỉ thao tác kho mình) do service kiểm tra trước khi gọi;
-// repository chỉ nhận warehouseId đã được xác thực từ server, không lấy từ frontend.
-// ---------------------------------------------------------------------------
 
 export async function restockInventory(tx, { warehouseId, productId, quantity, actorUserId = null, note = null }) {
     assertId(warehouseId, 'warehouseId')
@@ -595,11 +533,94 @@ export async function setLowStockThreshold(tx, { warehouseId, productId, thresho
     return { inventory: row, affected: buildAffected([row]) }
 }
 
-// ---------------------------------------------------------------------------
-// Đọc dữ liệu (UC05 – SR-INV-04; UC06 – SR-ALERT-03; SR-CAT-03)
-// ---------------------------------------------------------------------------
+// Kiểm kê điều chỉnh onHand (bắt buộc newOnHand >= reserved và có lý do).
+export async function adjustInventory(
+    tx,
+    { warehouseId, productId, newOnHand, actorUserId = null, note }
+) {
+    assertId(warehouseId, 'warehouseId')
+    assertId(productId, 'productId')
+    assertNonNegativeInt(newOnHand, 'onHand')
+    const cleanNote = assertAdjustmentNote(note, 'note')
 
-/** Tồn kho chi tiết theo (kho, sản phẩm). Manager được xem MỌI kho (BR-08). */
+    try {
+        await tx.$queryRaw`
+            INSERT INTO inventories (warehouse_id, product_id, on_hand, reserved, low_stock_threshold, version, updated_at)
+            VALUES (${warehouseId}, ${productId}, 0, 0, 0, 0, NOW())
+            ON CONFLICT (warehouse_id, product_id) DO NOTHING`
+    } catch (error) {
+        if (isForeignKeyViolation(error)) {
+            throw validationError([{ field: 'productId', reason: 'Kho hoặc sản phẩm không tồn tại.' }])
+        }
+        throw error
+    }
+
+    const lockedRows = await lockInventoryRows(tx, {
+        productIds: [productId],
+        warehouseId,
+    })
+
+    const current = lockedRows[0]
+    if (!current) {
+        throw invariantBroken(`adjust kho ${warehouseId}, sản phẩm ${productId}`)
+    }
+
+    if (newOnHand < current.reserved) {
+        throw validationError(
+            [
+                {
+                    field: 'onHand',
+                    reason: `Tồn thực tế mới (${newOnHand}) không được nhỏ hơn số lượng đang giữ (${current.reserved}).`,
+                },
+            ],
+            `Tồn thực tế mới (${newOnHand}) không được nhỏ hơn số lượng đang giữ (${current.reserved}).`
+        )
+    }
+
+    if (newOnHand === current.onHand) {
+        return {
+            inventory: current,
+            changed: false,
+            affected: { warehouseIds: [], productIds: [] },
+        }
+    }
+
+    const result = await tx.$queryRaw`
+        UPDATE inventories
+        SET on_hand = ${newOnHand},
+            version = version + 1,
+            updated_at = NOW()
+        WHERE warehouse_id = ${warehouseId}
+          AND product_id = ${productId}
+          AND reserved <= ${newOnHand}
+        RETURNING id, warehouse_id, product_id, on_hand, reserved, low_stock_threshold`
+
+    if (result.length !== 1) {
+        throw invariantBroken(`adjust update kho ${warehouseId}, sản phẩm ${productId}`)
+    }
+
+    const updated = mapInventoryRow(result[0])
+    const delta = Math.abs(updated.onHand - current.onHand)
+    const movementNote = `${current.onHand} → ${updated.onHand}: ${cleanNote}`.slice(0, 255)
+
+    await tx.inventoryMovement.create({
+        data: {
+            warehouseId,
+            productId,
+            type: MovementType.ADJUST,
+            quantity: delta,
+            onHandAfter: updated.onHand,
+            reservedAfter: updated.reserved,
+            actorUserId,
+            note: movementNote,
+        },
+    })
+
+    await syncLowStockAlerts(tx, warehouseId, [productId])
+
+    return { inventory: updated, changed: true, affected: buildAffected([updated]) }
+}
+
 export async function listInventory(client, { warehouseId, productId, search, page = 1, limit = 50 } = {}) {
     const where = {
         ...(warehouseId ? { warehouseId } : {}),
@@ -621,7 +642,7 @@ export async function listInventory(client, { warehouseId, productId, search, pa
         client.inventory.findMany({
             where,
             include: {
-                product: { select: { id: true, sku: true, name: true, category: true, isActive: true } },
+                product: { select: { id: true, sku: true, name: true, category: true, imageUrl: true, isActive: true } },
                 warehouse: { select: { id: true, code: true, name: true } },
             },
             orderBy: [{ warehouseId: 'asc' }, { productId: 'asc' }],
@@ -641,12 +662,74 @@ export async function listInventory(client, { warehouseId, productId, search, pa
             sku: row.product.sku,
             productName: row.product.name,
             category: row.product.category,
+            imageUrl: row.product.imageUrl ?? null,
             isActive: row.product.isActive,
             onHand: row.onHand,
             reserved: row.reserved,
             available: computeAvailable(row),
             lowStockThreshold: row.lowStockThreshold,
             updatedAt: row.updatedAt,
+        })),
+    }
+}
+
+export async function listInventoryMovements(
+    client,
+    { warehouseId, productId, type, search, page = 1, limit = 20 } = {}
+) {
+    const where = {
+        ...(warehouseId ? { warehouseId } : {}),
+        ...(productId ? { productId } : {}),
+        ...(type ? { type } : {}),
+        ...(search
+            ? {
+                  product: {
+                      OR: [
+                          { name: { contains: search, mode: 'insensitive' } },
+                          { sku: { contains: search, mode: 'insensitive' } },
+                      ],
+                  },
+              }
+            : {}),
+    }
+
+    const [total, rows] = await Promise.all([
+        client.inventoryMovement.count({ where }),
+        client.inventoryMovement.findMany({
+            where,
+            include: {
+                warehouse: { select: { id: true, code: true, name: true } },
+                product: { select: { id: true, sku: true, name: true } },
+                actor: { select: { id: true, username: true, fullName: true } },
+            },
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            skip: (page - 1) * limit,
+            take: limit,
+        }),
+    ])
+
+    return {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        items: rows.map((row) => ({
+            id: row.id,
+            warehouseId: row.warehouseId,
+            warehouseCode: row.warehouse.code,
+            warehouseName: row.warehouse.name,
+            productId: row.productId,
+            sku: row.product.sku,
+            productName: row.product.name,
+            type: row.type,
+            quantity: row.quantity,
+            onHandAfter: row.onHandAfter,
+            reservedAfter: row.reservedAfter,
+            availableAfter: row.onHandAfter - row.reservedAfter,
+            orderId: row.orderId ?? null,
+            actorUsername: row.actor?.username ?? null,
+            note: row.note ?? null,
+            createdAt: row.createdAt.toISOString(),
         })),
     }
 }
@@ -676,13 +759,17 @@ export async function listOpenAlerts(client, { warehouseId }) {
 
     const alerts = await client.lowStockAlert.findMany({
         where: { warehouseId, status: 'OPEN' },
-        include: { product: { select: { id: true, sku: true, name: true } } },
+        include: {
+            product: { select: { id: true, sku: true, name: true, category: true, imageUrl: true, isActive: true } },
+        },
         orderBy: { createdAt: 'desc' },
     })
 
-    const inventories = await client.inventory.findMany({
-        where: { warehouseId, productId: { in: alerts.map((a) => a.productId) } },
-    })
+    const inventories = alerts.length
+        ? await client.inventory.findMany({
+              where: { warehouseId, productId: { in: alerts.map((a) => a.productId) } },
+          })
+        : []
     const current = new Map(inventories.map((row) => [`${row.warehouseId}:${row.productId}`, row]))
 
     return alerts.map((alert) => {
@@ -694,6 +781,9 @@ export async function listOpenAlerts(client, { warehouseId }) {
             productId: alert.productId,
             sku: alert.product.sku,
             productName: alert.product.name,
+            category: alert.product.category,
+            imageUrl: alert.product.imageUrl ?? null,
+            isActive: alert.product.isActive,
             availableAtTrigger: alert.availableAtTrigger,
             currentAvailable: row ? computeAvailable(row) : 0,
             threshold: row?.lowStockThreshold ?? alert.threshold,

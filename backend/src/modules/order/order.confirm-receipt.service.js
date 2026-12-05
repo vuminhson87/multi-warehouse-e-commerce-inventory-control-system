@@ -1,26 +1,30 @@
 import { runInTransaction } from '../../db/transaction.js'
 import { AppError, ErrorCodes } from '../../shared/errors.js'
-import { canCustomerConfirmReceipt, OrderStatus } from './order.constants.js'
+import {
+    canCustomerConfirmReceipt,
+    DELIVERY_STAGE_DEFAULT_NOTES,
+    DeliveryStage,
+    OrderStatus,
+} from './order.constants.js'
 import { parsePositiveIntId } from './order.validator.js'
+import {
+    createOrderTrackingEvent,
+    findOrderByIdOrThrow,
+    lockOrderForCustomer,
+    updateOrderById,
+} from './order.repository.js'
 
 export async function confirmCustomerOrderReceived(customerId, rawOrderId) {
     const orderId = parsePositiveIntId(rawOrderId, 'orderId')
 
     return runInTransaction(async tx => {
-        const lockedOrders = await tx.$queryRaw`
-            SELECT id
-            FROM orders
-            WHERE id = ${orderId}
-              AND customer_id = ${customerId}
-            FOR UPDATE
-        `
+        const lockedOrders = await lockOrderForCustomer(tx, orderId, customerId)
 
         if (lockedOrders.length === 0) {
             throw new AppError(ErrorCodes.ORDER_NOT_FOUND, 'Không tìm thấy đơn hàng.')
         }
 
-        const order = await tx.order.findUniqueOrThrow({
-            where: { id: orderId },
+        const order = await findOrderByIdOrThrow(tx, orderId, {
             select: { id: true, status: true, version: true, updatedAt: true },
         })
 
@@ -41,14 +45,24 @@ export async function confirmCustomerOrderReceived(customerId, rawOrderId) {
             )
         }
 
-        const updated = await tx.order.update({
-            where: { id: orderId },
-            data: {
+        const updated = await updateOrderById(
+            tx,
+            orderId,
+            {
                 status: OrderStatus.COMPLETED,
                 version: { increment: 1 },
             },
-            select: { id: true, status: true, version: true, updatedAt: true },
-        })
+            { id: true, status: true, version: true, updatedAt: true }
+        )
+
+        if (tx.orderTrackingEvent?.create) {
+            await createOrderTrackingEvent(tx, {
+                orderId: updated.id,
+                stage: DeliveryStage.DELIVERED,
+                note: DELIVERY_STAGE_DEFAULT_NOTES[DeliveryStage.DELIVERED],
+                actorUserId: customerId,
+            })
+        }
 
         return {
             orderId: updated.id,

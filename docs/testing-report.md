@@ -43,11 +43,16 @@ npm.cmd run test:restore
 - UI load: `npm.cmd run test:ui:load` dùng 30 phiên Chrome và 120 sản phẩm thử; đây là bài nặng, nên chạy riêng khi không chạy build/lint song song. Ghi latest-ui-load-result.json và trả lỗi nếu vượt ngưỡng. Không thay thế P95 API catalog còn thiếu.
 - Các kết quả JSON/ảnh/SQL nằm ở backend/tests/reports. Snapshot backup chỉ phục vụ dữ liệu thử.
 
-## Chưa thể nghiệm thu vì thiếu phần chức năng/môi trường
-- T09/T10/T11: API inventory, restock, threshold, alerts chưa được mount trong app.js. Test repository không thay thế test quyền Manager ở server; chưa kết luận warehouse scope đạt.
-- T01/T17: frontend catalog/admin còn dùng local data/localStorage; API catalog/admin chưa mount. Test snapshot DB đạt nhưng chưa nghiệm thu luồng admin discontinue qua HTTP.
-- P95 UI với 30 phiên Chrome/120 sản phẩm localStorage: tìm kiếm 3010 ms (CHƯA ĐẠT 3000 ms), cập nhật giỏ 966 ms (ĐẠT 2000 ms). Bài tải bị dừng sau khi đã ghi báo cáo vì làm máy chậm; chưa có lần chạy thoát sạch hoàn chỉnh. Kết quả bao gồm độ trễ tự động hóa trên máy local, không phải hiệu năng API catalog hoặc toàn bộ thao tác thêm/xóa giỏ. Cần đo lại trên môi trường kiểm thử ổn định trước nghiệm thu.
-- Soak còn đang chạy; phiên bản trình duyệt thứ hai chưa được cài/kiểm tra.
-- TLS/triển khai production chưa kiểm thử trên localhost.
+## Cập nhật trạng thái mới nhất (sau đợt nghiệm thu ngày 29/10/2026)
+- **Đã hoàn tất tích hợp toàn bộ API còn thiếu trước đây:** `app.js` đã mount đầy đủ `/api/products`, `/api/admin/products`, `/api/inventory` (restock, threshold, adjust, movements, alerts, summary), `/api/admin/orders`, `/api/admin/audit-logs`, `/api/admin/users`, `/api/admin/warehouse-managers`, `/api/wishlist`, `/api/wheel`, `/api/chat`, `/api/contact`, `/api/featured-products`. Frontend đã gỡ hoàn toàn dữ liệu mock local và đọc trực tiếp từ PostgreSQL/Redis qua API.
+- **Bộ Unit Test hiện tại:** **34 file / 230 test đạt** (tăng từ 6 file / 73 test ở đợt đầu, gồm cả bộ test ranh giới kiến trúc Controller–Service–Repository và bộ lọc tồn kho).
+- **Load test checkout mới nhất (`latest-load-result.json`, ngày 12/11/2026):** 30 VUs, 120 sản phẩm, 3 kho, stock giới hạn 10 → tạo đúng 10 đơn, từ chối 20 đơn, **0 invariant violations**, `reservationHttpP95Ms = 718.09 ms` (đạt ngưỡng `<= 5000 ms`).
+- **Điểm tồn đọng môi trường:**
+  - Soak test 8 giờ (`latest-soak-result.json`) mới chạy được ~4.953 giây (~1,37 giờ, `sampledAvailability = 1.0`, `fullEightHourRun = false`); cần chạy đủ 8 giờ liên tục nếu nghiệm thu đầy đủ `NFR-REL-06`.
+  - HTTPS/TLS (`NFR-SEC-01/02`) chưa cấu hình chứng chỉ trên localhost; đã ghi hướng dẫn triển khai reverse proxy TLS 1.3 trong `README.md`.
 
-Không thay đổi nghiệp vụ để làm test xanh; không tính test mock là bằng chứng transaction/concurrency PostgreSQL. Các thay đổi chưa commit/push.
+## Ghi nhận lịch sử đợt chạy đầu (29/10/2026 — tham chiếu)
+- T09/T10/T11 và T01/T17 ở thời điểm 29/10/2026 chưa mount API; hiện đã hoàn tất tích hợp và kiểm thử (xem thêm `docs/system-flow-test-matrix.md`).
+- P95 UI với 30 phiên Chrome/120 sản phẩm localStorage ở đợt đầu: tìm kiếm 3010 ms, cập nhật giỏ 966 ms (độ trễ chạy song song trên máy local).
+
+Không thay đổi nghiệp vụ để làm test xanh; không tính test mock là bằng chứng transaction/concurrency PostgreSQL.

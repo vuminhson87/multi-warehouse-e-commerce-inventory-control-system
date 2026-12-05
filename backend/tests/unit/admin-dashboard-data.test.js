@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
     buildWarehouseDistribution,
     summarizeDashboardInventory,
-} from '../../../src/utils/adminDashboardData.js'
+} from '../../../frontend/src/utils/adminDashboardData.js'
 
 describe('admin dashboard inventory data', () => {
     it('aggregates on-hand and reserved stock from API inventory rows', () => {

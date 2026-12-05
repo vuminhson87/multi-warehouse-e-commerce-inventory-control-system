@@ -212,11 +212,22 @@ describe('validateListQuery', () => {
         expect(validateListQuery({}, config)).toEqual({ page: 1, limit: 10, status: undefined })
     })
 
-    it('đọc page, limit, status hợp lệ', () => {
+    it('đọc page, limit, status, search hợp lệ', () => {
         expect(validateListQuery({ page: '2', limit: '20', status: 'Paid' }, config)).toEqual({
             page: 2,
             limit: 20,
             status: 'Paid',
+        })
+        expect(validateListQuery({ search: '  #54  ' }, config)).toEqual({
+            page: 1,
+            limit: 10,
+            status: undefined,
+            search: '#54',
+        })
+        expect(validateListQuery({ search: '   ' }, config)).toEqual({
+            page: 1,
+            limit: 10,
+            status: undefined,
         })
     })
 
@@ -228,6 +239,7 @@ describe('validateListQuery', () => {
             { limit: '51' },
             { limit: '0' },
             { status: 'Unknown' },
+            { search: 'a'.repeat(101) },
             { sort: 'asc' },
         ]) {
             expectValidationError(() => validateListQuery(query, config))
