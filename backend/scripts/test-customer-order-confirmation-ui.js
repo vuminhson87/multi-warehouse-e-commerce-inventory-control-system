@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../frontend')
 const api = 'http://127.0.0.1:3109'
 const ui = 'http://127.0.0.1:5178'
 const channel = process.env.UI_BROWSER_CHANNEL ?? 'chrome'

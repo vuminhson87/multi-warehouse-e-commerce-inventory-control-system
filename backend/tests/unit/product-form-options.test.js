@@ -3,7 +3,7 @@ import { normalizeProductImageUrl } from '../../src/modules/product/product.rout
 import {
     buildProductCategoryOptions,
     DEFAULT_PRODUCT_CATEGORIES,
-} from '../../../src/constants/productCategories.js'
+} from '../../../frontend/src/constants/productCategories.js'
 import { ErrorCodes } from '../../src/shared/errors.js'
 
 describe('Product imageUrl validation & category options', () => {

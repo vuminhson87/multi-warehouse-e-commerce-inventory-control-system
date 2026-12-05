@@ -53,7 +53,7 @@ const { txMock, prismaMock, runInTransaction } = vi.hoisted(() => {
 
 vi.mock('../../src/db/prisma.js', () => ({ default: prismaMock }))
 vi.mock('../../src/db/transaction.js', () => ({ runInTransaction }))
-vi.mock('../../../src/services/apiClient.js', () => ({
+vi.mock('../../../frontend/src/services/apiClient.js', () => ({
     apiRequest: vi.fn(),
 }))
 
@@ -70,13 +70,13 @@ import {
 } from '../../src/modules/auth/admin-accounts.service.js'
 import { hashPassword } from '../../src/modules/auth/user.repository.js'
 import { ErrorCodes } from '../../src/shared/errors.js'
-import { apiRequest } from '../../../src/services/apiClient.js'
+import { apiRequest } from '../../../frontend/src/services/apiClient.js'
 import {
     deleteAdminUserApi,
     getAdminUsersApi,
     setAdminUserStatusApi,
-} from '../../../src/services/adminUserApi.js'
-import { changePasswordApi, updateProfileApi } from '../../../src/services/authApi.js'
+} from '../../../frontend/src/services/adminUserApi.js'
+import { changePasswordApi, updateProfileApi } from '../../../frontend/src/services/authApi.js'
 
 const JWT_SECRET = 'test-admin-user-management-secret'
 const app = express()

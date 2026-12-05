@@ -20,19 +20,19 @@ const { prismaMock } = vi.hoisted(() => ({
 }))
 
 vi.mock('../../src/db/prisma.js', () => ({ default: prismaMock }))
-vi.mock('../../../src/services/apiClient.js', () => ({
+vi.mock('../../../frontend/src/services/apiClient.js', () => ({
     apiRequest: vi.fn(),
 }))
 
 import wishlistRoutes from '../../src/modules/wishlist/wishlist.routes.js'
 import { errorHandler } from '../../src/middlewares/errorHandler.js'
 import { ErrorCodes } from '../../src/shared/errors.js'
-import { apiRequest } from '../../../src/services/apiClient.js'
+import { apiRequest } from '../../../frontend/src/services/apiClient.js'
 import {
     addWishlistItemApi,
     getWishlistApi,
     removeWishlistItemApi,
-} from '../../../src/services/wishlistApi.js'
+} from '../../../frontend/src/services/wishlistApi.js'
 
 const JWT_SECRET = 'test-wishlist-secret'
 const app = express()

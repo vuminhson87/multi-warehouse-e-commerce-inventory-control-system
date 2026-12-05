@@ -47,7 +47,7 @@ vi.mock('../../src/services/mailer.js', async () => {
         sendRegistrationOtpEmail: sendMailMock,
     }
 })
-vi.mock('../../../src/services/apiClient.js', () => ({
+vi.mock('../../../frontend/src/services/apiClient.js', () => ({
     apiRequest: vi.fn(),
 }))
 
@@ -64,11 +64,11 @@ import {
 } from '../../src/modules/auth/otp.service.js'
 import { verifyUserCredentials, hashPassword } from '../../src/modules/auth/user.repository.js'
 import { ErrorCodes } from '../../src/shared/errors.js'
-import { apiRequest } from '../../../src/services/apiClient.js'
+import { apiRequest } from '../../../frontend/src/services/apiClient.js'
 import {
     requestRegisterOtpApi,
     verifyRegisterOtpApi,
-} from '../../../src/services/authApi.js'
+} from '../../../frontend/src/services/authApi.js'
 
 const app = express()
 app.use(express.json())

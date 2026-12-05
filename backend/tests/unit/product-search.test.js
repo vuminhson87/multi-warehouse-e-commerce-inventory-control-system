@@ -3,7 +3,7 @@ import {
     normalizeSearchText,
     scoreProductMatch,
     searchProductSuggestions,
-} from '../../../src/utils/productSearch.js'
+} from '../../../frontend/src/utils/productSearch.js'
 
 const SAMPLE_PRODUCTS = [
     { id: 1, name: 'Laptop Dell Inspiron 15', category: 'Laptop', status: 'ACTIVE' },

@@ -24,7 +24,7 @@ vi.mock('../../src/db/transaction.js', () => ({ runInTransaction: vi.fn() }))
 import inventoryRoutes from '../../src/modules/inventory/inventory.routes.js'
 import { errorHandler } from '../../src/middlewares/errorHandler.js'
 import { listOpenAlerts, syncAllLowStockAlerts } from '../../src/modules/inventory/inventory.repository.js'
-import { buildProductFallback, mergeInventoryProducts } from '../../../src/utils/stockThresholds.js'
+import { buildProductFallback, mergeInventoryProducts } from '../../../frontend/src/utils/stockThresholds.js'
 
 const JWT_SECRET = 'test-low-stock-alert-sync-secret'
 const app = express()

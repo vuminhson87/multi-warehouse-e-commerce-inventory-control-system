@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterWarehouseInventory } from '../../../src/utils/stockThresholds.js'
+import { filterWarehouseInventory } from '../../../frontend/src/utils/stockThresholds.js'
 
 const SAMPLE_ROWS = [
     { productId: 1, sku: 'SKU-0001', productName: 'Laptop Dell Inspiron 15', category: 'Laptop' },

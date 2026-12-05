@@ -64,7 +64,7 @@ copy backend\.env.example backend\.env
 ```
 Mở `backend/.env` và điền `JWT_SECRET` (chuỗi ngẫu nhiên đủ mạnh). Các biến `SMTP_*` có thể để trống khi dev (OTP sẽ tự động in ra terminal backend).
 
-2. Tạo file `.env.local` ở thư mục gốc dự án cho Frontend:
+2. Tạo file `frontend/.env.local` cho Frontend:
 ```env
 VITE_API_URL=http://127.0.0.1:3001
 ```
@@ -78,8 +78,8 @@ npm.cmd run db:generate
 npm.cmd run db:deploy
 npm.cmd run db:seed
 
-# Cài dependencies cho Frontend (tại thư mục gốc)
-cd ..
+# Cài dependencies cho Frontend
+cd ..\frontend
 npm.cmd install
 ```
 Lệnh `db:seed` tạo sẵn **3 kho**, **6 tài khoản demo**, **120 sản phẩm** và **360 dòng tồn kho**.
@@ -95,6 +95,7 @@ npm.cmd run dev
 
 ```powershell
 # Terminal 2 - Frontend (http://localhost:5173)
+cd frontend
 npm.cmd run dev
 ```
 
@@ -116,9 +117,9 @@ Mật khẩu mặc định của tất cả tài khoản seed là `123456` (đã
 
 ## 6. Kiểm thử & Chất lượng mã nguồn
 
-Tại **thư mục gốc**:
+Tại thư mục **`frontend/`**:
 ```powershell
-npm.cmd run lint       # Kiểm tra ESLint toàn dự án (Frontend + Backend)
+npm.cmd run lint       # Kiểm tra ESLint toàn bộ Frontend
 npm.cmd run build      # Build production Frontend (Vite)
 ```
 

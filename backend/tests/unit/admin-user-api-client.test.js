@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../../src/services/apiClient.js', () => ({
+vi.mock('../../../frontend/src/services/apiClient.js', () => ({
     apiRequest: vi.fn(),
 }))
 
-import { apiRequest } from '../../../src/services/apiClient.js'
+import { apiRequest } from '../../../frontend/src/services/apiClient.js'
 import {
     assignManagerWarehouseApi,
     loadWarehouseManagersApi,
-} from '../../../src/services/adminUserApi.js'
+} from '../../../frontend/src/services/adminUserApi.js'
 
 afterEach(() => vi.clearAllMocks())
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { removeBackgroundFromImageData } from '../../../src/utils/imageBackgroundRemoval.js'
+import { removeBackgroundFromImageData } from '../../../frontend/src/utils/imageBackgroundRemoval.js'
 
 function createSyntheticImage(width, height, fillFn) {
     const data = new Uint8ClampedArray(width * height * 4)

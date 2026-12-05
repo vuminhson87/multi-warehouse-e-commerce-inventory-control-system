@@ -26,7 +26,7 @@ try{
  await db.product.create({data:{sku:'UI-1',name:'Database product',category:'Laptop',price:'123.45',description:'Read from PostgreSQL'}})
  await db.inventory.createMany({data:[1,2,3].map(warehouseId=>({warehouseId,productId:1,onHand:warehouseId===1?2:0}))})
  backend=spawn(process.execPath,['src/server.js'],{env:{...process.env,DATABASE_URL:url,JWT_SECRET:secret,PORT:String(apiPort),CORS_ORIGIN:ui,DEMO_MODE:'true',REDIS_ENABLED:'false'},stdio:'ignore'})
- frontend=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(uiPort),'--strictPort'],{cwd:'..',env:{...process.env,VITE_API_URL:api},stdio:'ignore'})
+ frontend=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port',String(uiPort),'--strictPort'],{cwd:'../frontend',env:{...process.env,VITE_API_URL:api},stdio:'ignore'})
  await ready(api+'/api/health');await ready(ui)
  browser=await chromium.launch({channel,headless:true})
  async function pageFor(id){

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getPaginationWindow } from '../../../src/utils/pagination.js'
+import { getPaginationWindow } from '../../../frontend/src/utils/pagination.js'
 
 describe('fixed 5-page chunk pagination window', () => {
     it('shows pages 1..5 for pages 1 through 5 without centering the selected page', () => {

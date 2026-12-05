@@ -5,7 +5,7 @@ import {
     prepareOtpRegistrationRequest,
     prepareOtpVerification,
     prepareRegistration,
-} from '../../../src/utils/registrationForm.js'
+} from '../../../frontend/src/utils/registrationForm.js'
 
 describe('prepareRegistration', () => {
     it('trims the account fields when confirmation matches', () => {

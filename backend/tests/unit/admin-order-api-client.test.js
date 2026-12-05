@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../../src/services/apiClient.js', () => ({
+vi.mock('../../../frontend/src/services/apiClient.js', () => ({
     apiRequest: vi.fn(),
 }))
 
-import { apiRequest } from '../../../src/services/apiClient.js'
-import { getAdminAuditLogsApi } from '../../../src/services/auditApi.js'
+import { apiRequest } from '../../../frontend/src/services/apiClient.js'
+import { getAdminAuditLogsApi } from '../../../frontend/src/services/auditApi.js'
 import {
     addAdminOrderTrackingApi,
     confirmOrderReceivedApi,
     getAdminOrdersApi,
     transitionAdminOrderToProcessingApi,
-} from '../../../src/services/orderApi.js'
+} from '../../../frontend/src/services/orderApi.js'
 
 afterEach(() => vi.clearAllMocks())
 
