@@ -12,7 +12,9 @@ import {
 
 const router = Router()
 
-router.post('/register', register)
+if (process.env.NODE_ENV === 'test') {
+    router.post('/register', register)
+}
 router.post('/register/request-otp', requestOtp)
 router.post('/register/verify-otp', verifyOtp)
 router.post('/login', login)
