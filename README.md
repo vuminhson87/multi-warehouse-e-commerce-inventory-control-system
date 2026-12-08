@@ -13,6 +13,8 @@
 
 - **Báo cáo cuối kỳ:** [Report_Nhom1.pdf](Report_Nhom1.pdf).
 - **Video demo:** [VideoDemo_Nhom1.txt](VideoDemo_Nhom1.txt).
+- **Website triển khai (Deploy):** [LinkDeploy_Nhom1.txt](LinkDeploy_Nhom1.txt).
+- **Minh chứng quá trình đóng góp mã nguồn trên GitHub:** [MinhChung_Commit_GitHub_Nhom1.pdf](MinhChung_Commit_GitHub_Nhom1.pdf).
 - **Kinh nghiệm sử dụng AI:** Được trình bày tại Chương 8 của báo cáo, bao gồm quá trình ứng dụng AI trong thực hiện đồ án, những hạn chế, phương pháp kiểm chứng và bài học kinh nghiệm của nhóm.
 - **Kinh nghiệm và định hướng cá nhân:** Được trình bày tại Chương 9 của báo cáo, gồm 4 trang tương ứng với 4 thành viên, trình bày những kinh nghiệm, bài học và định hướng phát triển cá nhân sau quá trình thực hiện đồ án.
 
@@ -34,11 +36,13 @@ Các thành phần chính của bài nộp:
 
 ```text
 multi-warehouse-e-commerce-inventory-control-system/
-├── backend/             API Node.js + Express (cổng 3001)
-├── frontend/            React + Vite (cổng 4173)
-├── README.md            Hướng dẫn cài đặt và sử dụng
-├── Report_Nhom1.pdf     Báo cáo cuối kỳ
-└── VideoDemo_Nhom1.txt  Đường dẫn video demo
+├── backend/                          API Node.js + Express (cổng 3001)
+├── frontend/                         React + Vite (cổng 4173)
+├── README.md                         Hướng dẫn cài đặt và sử dụng
+├── Report_Nhom1.pdf                  Báo cáo cuối kỳ
+├── VideoDemo_Nhom1.txt               Đường dẫn video demo
+├── LinkDeploy_Nhom1.txt              Đường dẫn website triển khai
+└── MinhChung_Commit_GitHub_Nhom1.pdf   Minh chứng đóng góp mã nguồn
 ```
 
 ---
