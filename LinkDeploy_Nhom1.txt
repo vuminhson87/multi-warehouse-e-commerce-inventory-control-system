@@ -2,3 +2,22 @@
 https://yaoka.works/satqnexus/
 
 Lưu ý: Trong quá trình trải nghiệm website, một số chức năng có thể phản hồi chậm tùy thuộc vào tốc độ kết nối mạng và trạng thái máy chủ tại thời điểm truy cập. Trong trường hợp này, nhóm mong cô thông cảm và chờ thêm trong giây lát để hệ thống hoàn tất quá trình tải dữ liệu và xử lý yêu cầu.
+
+========================
+TÀI KHOẢN ĐĂNG NHẬP DEMO
+
+1. Khách hàng
+- Tên đăng nhập: customer
+- Tên đăng nhập: customer2
+
+2. Quản lý kho
+- Tên đăng nhập: warehouse
+- Tên đăng nhập: warehouse2
+- Tên đăng nhập: warehouse3
+
+3. Quản trị viên
+- Tên đăng nhập: admin
+
+Mật khẩu chung của các tài khoản trên: 123456
+
+Các tài khoản được cung cấp nhằm hỗ trợ giảng viên trải nghiệm và đánh giá các chức năng của hệ thống theo từng vai trò.
