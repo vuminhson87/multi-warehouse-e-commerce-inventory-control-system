@@ -37,7 +37,7 @@ Các thành phần chính của bài nộp:
 ```text
 multi-warehouse-e-commerce-inventory-control-system/
 ├── backend/                          API Node.js + Express (cổng 3001)
-├── frontend/                         React + Vite (cổng 4173)
+├── frontend/                         React + Vite (cổng 5173)
 ├── README.md                         Hướng dẫn cài đặt và sử dụng
 ├── Report_Nhom1.pdf                  Báo cáo cuối kỳ
 ├── VideoDemo_Nhom1.txt               Đường dẫn video demo
@@ -55,14 +55,14 @@ Mở hai cửa sổ PowerShell riêng biệt tại thư mục gốc của dự �
 
 ```powershell
 cd backend
-npm.cmd ci --include=dev
+npm install
 ```
 
 **Terminal 2 – Frontend**
 
 ```powershell
 cd frontend
-npm.cmd ci --include=dev
+npm install
 ```
 
 Giữ nguyên hai cửa sổ terminal tại thư mục tương ứng để thực hiện các bước tiếp theo.
@@ -97,7 +97,7 @@ Sao chép chuỗi vừa tạo vào `JWT_SECRET` và thêm hoặc cập nhật c�
 ```dotenv
 JWT_SECRET=chuoi_vua_tao
 JWT_EXPIRES_IN=2h
-CORS_ORIGIN=http://127.0.0.1:4173,http://localhost:4173
+CORS_ORIGIN=http://127.0.0.1:5173,http://localhost:5173
 ```
 
 ---
@@ -151,6 +151,7 @@ OTP_LOG_TO_CONSOLE=true
 - Khi đăng ký tài khoản mới qua Gmail, mã OTP sẽ được hiển thị tại dòng `[DEV OTP]` trong terminal backend.
 - Không cần cấu hình tài khoản Gmail gửi thư hoặc tạo mật khẩu ứng dụng.
 - Khi đăng ký tài khoản mới, vẫn nhập địa chỉ Gmail hợp lệ trên giao diện đăng ký và lấy mã OTP từ terminal backend.
+
 ---
 
 ## BƯỚC 3 – KHỞI TẠO CƠ SỞ DỮ LIỆU
@@ -176,9 +177,9 @@ Nếu container vẫn ở trạng thái `starting`, chờ thêm và chạy lại
 Chạy lần lượt các lệnh:
 
 ```powershell
-npm.cmd run db:generate
-npm.cmd run db:deploy
-npm.cmd run db:seed
+npm run db:generate
+npm run db:deploy
+npm run db:seed
 ```
 
 Trong đó:
@@ -226,36 +227,32 @@ Các file SQL được thực thi lần lượt theo thứ tự từ 01 đến 0
 
 ## BƯỚC 4 – CHẠY DỰ ÁN
 
-Sau khi hoàn tất quá trình khởi tạo cơ sở dữ liệu,
-thực hiện các bước sau để khởi chạy hệ thống.
+Sau khi hoàn tất quá trình khởi tạo cơ sở dữ liệu, thực hiện các bước sau để khởi chạy hệ thống.
 
 ### Terminal 1 – Backend
 
 Tại thư mục `backend/`, chạy:
 
 ```powershell
-npm.cmd start
+npm run dev
 ```
 
-- Địa chỉ Backend: http://127.0.0.1:3001
+- Địa chỉ Backend: http://localhost:3001
 - Kiểm tra trạng thái API: http://127.0.0.1:3001/api/health
 
-Khi kết quả kiểm tra hiển thị `success: true`,
-`api: ok` và `database: ok`, backend đã sẵn sàng.
+Khi kết quả kiểm tra hiển thị `success: true`, `api: ok` và `database: ok`, backend đã sẵn sàng.
 
 ### Terminal 2 – Frontend
 
-Tại thư mục `frontend/`, chạy lần lượt:
+Tại thư mục `frontend/`, chạy:
 
 ```powershell
-npm.cmd run build
-npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
+npm run dev
 ```
 
-Giữ cả hai cửa sổ terminal và Docker Desktop hoạt động
-trong suốt quá trình trải nghiệm hệ thống.
+Giữ cả hai cửa sổ terminal và Docker Desktop hoạt động trong suốt quá trình trải nghiệm hệ thống.
 
-**Truy cập website tại:** [http://127.0.0.1:4173](http://127.0.0.1:4173)
+**Truy cập website tại:** [http://localhost:5173](http://localhost:5173)
 
 ---
 
@@ -289,17 +286,23 @@ Mở Docker Desktop và hai terminal tại thư mục gốc của dự án.
 ```powershell
 cd backend
 docker compose up -d
-npm.cmd start
+docker compose ps
+```
+
+Đảm bảo PostgreSQL và Redis đã ở trạng thái `healthy`, sau đó chạy:
+
+```powershell
+npm run dev
 ```
 
 **Terminal 2 – Frontend**
 
 ```powershell
 cd frontend
-npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
+npm run dev
 ```
 
-Nếu mã nguồn frontend có thay đổi hoặc chưa có bản build, chạy `npm.cmd run build` trước khi chạy preview.
+**Truy cập website tại:** [http://localhost:5173](http://localhost:5173)
 
 ---
 
@@ -307,10 +310,11 @@ Nếu mã nguồn frontend có thay đổi hoặc chưa có bản build, chạy 
 
 - **Lỗi Docker:** Kiểm tra Docker Desktop đã được khởi động hay chưa.
 - **Lỗi kết nối database:** Kiểm tra trạng thái PostgreSQL và Redis bằng `docker compose ps` trong thư mục `backend/`.
-- **Không đăng nhập được:** Kiểm tra đã thực hiện lệnh `npm.cmd run db:seed` hay chưa.
+- **Không đăng nhập được:** Kiểm tra đã thực hiện lệnh `npm run db:seed` hay chưa.
 - **Website không tải được dữ liệu:** Kiểm tra backend đang chạy tại cổng 3001 và cấu hình `CORS_ORIGIN` trong `backend/.env`.
 - **Không nhận được OTP:** Kiểm tra cấu hình Gmail SMTP hoặc sử dụng Lựa chọn B để lấy mã OTP từ terminal backend.
-- **Lỗi trùng cổng:** Đảm bảo các cổng 3001, 4173, 5432 và 6379 không bị ứng dụng khác sử dụng. Có thể kiểm tra bằng lệnh:
+- **Lỗi thực thi npm trên PowerShell:** Nếu PowerShell chặn thực thi `npm.ps1`, có thể sử dụng `npm.cmd` thay cho `npm` trong các câu lệnh tương ứng.
+- **Lỗi trùng cổng:** Đảm bảo các cổng 3001, 5173, 5432 và 6379 không bị ứng dụng khác sử dụng. Có thể kiểm tra bằng lệnh:
 
 ```powershell
 netstat -ano | findstr :3001
