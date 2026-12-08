@@ -1,4 +1,6 @@
-# ![Hệ thống Thương mại điện tử và Quản lý tồn kho đa kho – Multi-Warehouse E-Commerce & Inventory Control System]
+# Hệ thống Thương mại điện tử và Quản lý tồn kho đa kho
+
+**Multi-Warehouse E-Commerce & Inventory Control System – SATQ Nexus**
 
 | Nhóm | Họ và tên | MSSV | Vai trò | Tài khoản GitHub |
 | :--: | --- | --- | --- | --- |
@@ -7,34 +9,43 @@
 | 1 | Nguyễn Anh Quân | 52400310 | Thành viên | Wan2405 |
 | 1 | Phạm Đức Thiện | 52400318 | Thành viên | Neiht0603 |
 
-SATQ Nexus là đồ án Công nghệ phần mềm của nhóm mình. Bản demo có ba vai trò: khách hàng, quản lý kho và quản trị viên. Thanh toán dùng dữ liệu giả lập.
+## Tài liệu phục vụ đánh giá đồ án
 
-## Video demo và tài liệu
+- **Báo cáo cuối kỳ:** [Report_Nhom1.pdf](Report_Nhom1.pdf).
+- **Video demo:** [VideoDemo_Nhom1.txt](VideoDemo_Nhom1.txt).
+- **Kinh nghiệm sử dụng AI:** Được trình bày tại Chương 8 của báo cáo, bao gồm quá trình ứng dụng AI trong thực hiện đồ án, những hạn chế, phương pháp kiểm chứng và bài học kinh nghiệm của nhóm.
+- **Kinh nghiệm và định hướng cá nhân:** Được trình bày tại Chương 9 của báo cáo, gồm 4 trang tương ứng với 4 thành viên, trình bày những kinh nghiệm, bài học và định hướng phát triển cá nhân sau quá trình thực hiện đồ án.
 
-- **Video giới thiệu:** Xem link trong [VideoDemo_Nhom1.txt](VideoDemo_Nhom1.txt).
-- **Kịch bản kiểm thử:** Xem Chương 7 của báo cáo và [ma trận kiểm thử](docs/system-flow-test-matrix.md).
-- **Kinh nghiệm sử dụng AI:** Xem Chương 8 của báo cáo.
-- **Mở website trên máy:** [http://127.0.0.1:4173](http://127.0.0.1:4173) sau khi chạy xong các bước bên dưới.
+---
 
-## Hướng dẫn cài đặt và chạy bản build
+## YÊU CẦU PHẦN MỀM CẦN CÀI TRƯỚC
 
-### Cần cài trước
+- **Node.js 24:** https://nodejs.org/
+- **npm:** Đi kèm khi cài đặt Node.js, không cần cài thêm.
+- **Docker Desktop:** https://www.docker.com/products/docker-desktop/
 
-- **Node.js 24**, có sẵn npm.
-- **Docker Desktop**, dùng để chạy PostgreSQL và Redis.
+Docker Desktop được sử dụng để chạy PostgreSQL và Redis. Không cần cài đặt riêng hai phần mềm này.
 
-### Cấu trúc dự án
+Cần kết nối Internet trong lần đầu cài đặt để tải thư viện và Docker images.
+
+## CẤU TRÚC DỰ ÁN
+
+Các thành phần chính của bài nộp:
 
 ```text
-├── backend/          API Express, Docker Compose và migration Prisma
-├── frontend/         Giao diện React và ảnh có sẵn của dự án
-├── docs/             Tài liệu thiết kế và kiểm thử
-└── VideoDemo_Nhom1.txt
+multi-warehouse-e-commerce-inventory-control-system/
+├── backend/             API Node.js + Express (cổng 3001)
+├── frontend/            React + Vite (cổng 4173)
+├── README.md            Hướng dẫn cài đặt và sử dụng
+├── Report_Nhom1.pdf     Báo cáo cuối kỳ
+└── VideoDemo_Nhom1.txt  Đường dẫn video demo
 ```
 
-### Bước 1 – Cài thư viện
+---
 
-Mở hai cửa sổ PowerShell tại thư mục gốc. Giữ mỗi cửa sổ ở thư mục tương ứng cho các bước sau.
+## BƯỚC 1 – CÀI ĐẶT THƯ VIỆN
+
+Mở hai cửa sổ PowerShell riêng biệt tại thư mục gốc của dự án.
 
 **Terminal 1 – Backend**
 
@@ -50,112 +61,257 @@ cd frontend
 npm.cmd ci --include=dev
 ```
 
-### Bước 2 – Cấu hình file môi trường
+Giữ nguyên hai cửa sổ terminal tại thư mục tương ứng để thực hiện các bước tiếp theo.
 
-Trong **Terminal 1**, tạo `backend/.env` từ file mẫu. Nếu đã có `.env`, lệnh dưới giữ lại file đó.
+---
+
+## BƯỚC 2 – CẤU HÌNH FILE .ENV (QUAN TRỌNG)
+
+Trong Terminal 1 (Backend), chạy:
 
 ```powershell
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
-Giữ `DATABASE_URL` và `REDIS_URL` như file mẫu nếu dùng Docker Compose của dự án. Điền `JWT_SECRET` bằng một chuỗi ngẫu nhiên và thêm hoặc sửa `CORS_ORIGIN`:
+Giữ nguyên các thông số PostgreSQL và Redis trong file mẫu:
 
 ```dotenv
-CORS_ORIGIN=http://127.0.0.1:4173,http://localhost:4173
+DATABASE_URL="postgresql://mw_user:mw_password@localhost:5432/multi_warehouse?schema=public&connection_limit=20"
+REDIS_URL="redis://localhost:6379"
+REDIS_ENABLED=true
 ```
 
-Bạn có thể tạo giá trị cho `JWT_SECRET` bằng lệnh này rồi dán kết quả vào `.env`:
+Tạo khóa JWT bằng lệnh:
 
 ```powershell
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-#### Lựa chọn A – Dùng tài khoản demo hoặc lấy OTP từ terminal
+Sao chép chuỗi vừa tạo vào `JWT_SECRET` và thêm hoặc cập nhật các thông số sau trong `backend/.env`:
 
-Để trống `SMTP_USER` và `SMTP_PASS`. Bạn vẫn có thể đăng nhập bằng tài khoản seed. Nếu thử đăng ký qua Gmail, mã OTP sẽ hiện ở dòng `[DEV OTP]` trong terminal backend.
+```dotenv
+JWT_SECRET=chuoi_vua_tao
+JWT_EXPIRES_IN=2h
+CORS_ORIGIN=http://127.0.0.1:4173,http://localhost:4173
+```
 
-#### Lựa chọn B – Gửi OTP vào Gmail
+---
 
-Bật xác minh hai bước cho tài khoản Gmail dùng để gửi và tạo **Mật khẩu ứng dụng (App Password)**. Nhóm dùng `multiwarehousesystem@gmail.com` với tên người gửi **SATQ Nexus**. [Hướng dẫn của Google](https://support.google.com/accounts/answer/185833).
+### Hai lựa chọn cấu hình gửi mã xác thực OTP qua Gmail
 
-Điền các biến sau trong `backend/.env`, rồi điền mật khẩu ứng dụng vào dòng `SMTP_PASS` trên máy chạy backend:
+#### LỰA CHỌN A – Gửi mã OTP trực tiếp vào Gmail
+
+Sử dụng tài khoản Gmail của nhóm hoặc tài khoản Gmail cá nhân để gửi mã xác thực OTP.
+
+**Hướng dẫn tạo mật khẩu ứng dụng (App Password):**
+
+- Bật xác minh hai bước (2-Step Verification) tại:
+  https://myaccount.google.com/security
+- Truy cập: https://myaccount.google.com/apppasswords
+- Tạo mật khẩu ứng dụng với tên `SATQ Nexus`.
+- Sao chép mật khẩu ứng dụng gồm 16 ký tự.
+
+**Cập nhật các thông số trong file `backend/.env`:**
 
 ```dotenv
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
-SMTP_USER=multiwarehousesystem@gmail.com
-SMTP_PASS=
-SMTP_FROM="SATQ Nexus <multiwarehousesystem@gmail.com>"
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=xxxx xxxx xxxx xxxx
+SMTP_FROM="SATQ Nexus <your_email@gmail.com>"
 OTP_TTL_SECONDS=180
 OTP_LOG_TO_CONSOLE=false
 ```
 
-Nếu dùng Gmail khác để gửi, đổi email ở cả `SMTP_USER` và `SMTP_FROM`, rồi dùng mật khẩu ứng dụng của tài khoản đó. Gmail nhập trên form **Đăng ký qua Gmail** là địa chỉ nhận mã. Mã có hiệu lực 3 phút theo cấu hình trên. Nếu backend đang chạy khi bạn sửa `.env`, khởi động lại backend để nạp cấu hình.
+**Lưu ý:**
 
-### Bước 3 – Khởi tạo database
+- `SMTP_USER`: Địa chỉ Gmail dùng để gửi mã OTP.
+- `SMTP_PASS`: Mật khẩu ứng dụng vừa tạo, không phải mật khẩu đăng nhập Gmail.
+- `SMTP_FROM`: Tên và địa chỉ email của người gửi.
+- Mã OTP được gửi đến địa chỉ Gmail nhập trên giao diện đăng ký và có hiệu lực trong 3 phút.
+- Lưu file `.env` và khởi động lại backend nếu đang chạy.
 
-Mở Docker Desktop. Trong **Terminal 1** ở `backend/`, chạy:
+#### LỰA CHỌN B – Chạy demo không cần cấu hình Gmail (Đơn giản nhất)
+
+Giữ các thông số sau:
+
+```dotenv
+SMTP_USER=
+SMTP_PASS=
+OTP_TTL_SECONDS=180
+OTP_LOG_TO_CONSOLE=true
+```
+
+- Có thể sử dụng toàn bộ tài khoản đăng nhập demo sau khi khởi tạo dữ liệu.
+- Khi đăng ký tài khoản mới qua Gmail, mã OTP sẽ được hiển thị tại dòng `[DEV OTP]` trong terminal backend.
+- Không cần cấu hình tài khoản Gmail gửi thư hoặc tạo mật khẩu ứng dụng.
+- Khi đăng ký tài khoản mới, vẫn nhập địa chỉ Gmail hợp lệ trên giao diện đăng ký và lấy mã OTP từ terminal backend.
+---
+
+## BƯỚC 3 – KHỞI TẠO CƠ SỞ DỮ LIỆU
+
+Mở Docker Desktop và chờ Docker khởi động hoàn tất.
+
+Trong **Terminal 1 – Backend**, chạy:
 
 ```powershell
 docker compose up -d
 docker compose ps
 ```
 
-Chờ `mw-postgres` và `mw-redis` báo `healthy`. Sau đó chạy:
+Đảm bảo hai container sau đều ở trạng thái `healthy`:
+
+- `mw-postgres`: PostgreSQL (cổng 5432).
+- `mw-redis`: Redis (cổng 6379).
+
+Nếu container vẫn ở trạng thái `starting`, chờ thêm và chạy lại lệnh `docker compose ps` để kiểm tra.
+
+### 3.1. Khởi tạo dữ liệu cơ bản
+
+Chạy lần lượt các lệnh:
 
 ```powershell
 npm.cmd run db:generate
 npm.cmd run db:deploy
+npm.cmd run db:seed
 ```
 
-Nếu dùng **database demo mới**, chạy thêm `npm.cmd run db:seed` để tạo kho, tài khoản, sản phẩm và tồn mẫu.
+Trong đó:
 
-### Bước 4 – Chạy backend và bản build frontend
+- `db:generate`: Sinh Prisma Client.
+- `db:deploy`: Áp dụng các migration có sẵn để thiết lập cấu trúc cơ sở dữ liệu.
+- `db:seed`: Khởi tạo dữ liệu demo gồm sản phẩm, kho hàng, tồn kho và tài khoản người dùng.
 
-**Terminal 1 – Backend**
+### 3.2. Import dữ liệu nghiệp vụ mẫu (Tùy chọn để trải nghiệm đầy đủ nghiệp vụ)
+
+Nhóm đã chuẩn bị các file SQL trong thư mục `backend/prisma/seeds/` nhằm bổ sung dữ liệu phục vụ quá trình trải nghiệm và đánh giá đồ án, bao gồm:
+
+- Tài khoản khách hàng mẫu.
+- Đơn hàng ở các trạng thái khác nhau.
+- Lịch sử mua hàng và thanh toán.
+- Tiến độ giao vận.
+- Lịch sử biến động tồn kho.
+- Dữ liệu phục vụ các dashboard quản lý.
+
+Trong **Terminal 1 – Backend**, sao chép và thực hiện toàn bộ khối lệnh sau:
+
+```powershell
+$files = Get-ChildItem .\prisma\seeds\*.sql | Sort-Object Name
+
+foreach ($file in $files) {
+    Write-Host "Importing $($file.Name)..."
+
+    docker cp "$($file.FullName)" "mw-postgres:/tmp/$($file.Name)"
+    if ($LASTEXITCODE -ne 0) { throw "Copy failed: $($file.Name)" }
+
+    docker exec mw-postgres psql -U mw_user -d multi_warehouse -v ON_ERROR_STOP=1 -f "/tmp/$($file.Name)"
+    if ($LASTEXITCODE -ne 0) { throw "Import failed: $($file.Name)" }
+}
+```
+
+Các file SQL được thực thi lần lượt theo thứ tự từ 01 đến 08, trong đó file cuối cùng thực hiện đồng bộ tồn kho, lịch sử biến động, cảnh báo tồn kho thấp và sequence của cơ sở dữ liệu.
+
+**Lưu ý:**
+
+- Thực hiện bước này sau khi chạy thành công `db:seed`.
+- Chỉ thực hiện bước này trên cơ sở dữ liệu demo mới được khởi tạo bằng `db:seed` với cấu hình mặc định.
+- Không cần thực hiện lại quá trình seed và import dữ liệu mỗi lần khởi động hệ thống.
+
+---
+
+## BƯỚC 4 – CHẠY DỰ ÁN
+
+Sau khi hoàn tất quá trình khởi tạo cơ sở dữ liệu,
+thực hiện các bước sau để khởi chạy hệ thống.
+
+### Terminal 1 – Backend
+
+Tại thư mục `backend/`, chạy:
 
 ```powershell
 npm.cmd start
 ```
 
-Kiểm tra [API health](http://127.0.0.1:3001/api/health). Khi API và database đều báo `ok`, backend đã sẵn sàng.
+- Địa chỉ Backend: http://127.0.0.1:3001
+- Kiểm tra trạng thái API: http://127.0.0.1:3001/api/health
 
-**Terminal 2 – Frontend**
+Khi kết quả kiểm tra hiển thị `success: true`,
+`api: ok` và `database: ok`, backend đã sẵn sàng.
+
+### Terminal 2 – Frontend
+
+Tại thư mục `frontend/`, chạy lần lượt:
 
 ```powershell
 npm.cmd run build
 npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Giữ hai cửa sổ mở rồi vào [website](http://127.0.0.1:4173). Frontend mặc định gọi API tại `http://127.0.0.1:3001`. Nếu đổi địa chỉ API, tạo `frontend/.env.local`, đặt `VITE_API_URL` theo địa chỉ mới rồi build lại. Nếu đổi địa chỉ mở web, sửa `CORS_ORIGIN` trong backend cho khớp.
+Giữ cả hai cửa sổ terminal và Docker Desktop hoạt động
+trong suốt quá trình trải nghiệm hệ thống.
 
-## Tài khoản đăng nhập thử
+**Truy cập website tại:** [http://127.0.0.1:4173](http://127.0.0.1:4173)
 
-Các tài khoản dưới đây có sau khi seed database demo với cấu hình mặc định. Mật khẩu là `123456`.
+---
 
-| Vai trò | Tài khoản |
-| --- | --- |
-| Khách hàng | `customer`, `customer2` |
-| Quản lý kho | `warehouse`, `warehouse2`, `warehouse3` |
-| Quản trị viên | `admin` |
+## TÀI KHOẢN ĐĂNG NHẬP DEMO
 
-## Các file cần tạo sau khi giải nén
+Các tài khoản dưới đây được tạo tự động sau khi chạy `db:seed` với cấu hình mặc định.
 
-Bản ZIP chứa mã nguồn và file cấu hình mẫu. Khi chạy lần đầu trên máy mới, các bước trên sẽ giúp bạn tạo cấu hình riêng, cài thư viện và khởi tạo dữ liệu demo.
+| Vai trò | Tên đăng nhập | Mật khẩu |
+| --- | --- | --- |
+| Khách hàng | `customer` | `123456` |
+| Khách hàng | `customer2` | `123456` |
+| Quản lý kho | `warehouse` | `123456` |
+| Quản lý kho | `warehouse2` | `123456` |
+| Quản lý kho | `warehouse3` | `123456` |
+| Quản trị viên | `admin` | `123456` |
 
-| File hoặc thư mục | Cách chuẩn bị |
-| --- | --- |
-| `backend/.env` | Tạo từ `backend/.env.example`. Giữ khóa JWT và mật khẩu SMTP riêng trong file này. |
-| `frontend/.env.local` | Tạo khi cần đổi địa chỉ backend trước lúc build. |
-| `node_modules/`, `frontend/dist/` | Sinh khi chạy lệnh cài thư viện và build. |
-| `backend/uploads/` | Backend tự tạo khi tải ảnh lên. Chép thư mục này nếu chuyển dữ liệu cũ sang máy khác. |
-| `backend/backups/` | Bản sao lưu chỉ cần khi muốn khôi phục dữ liệu cũ. |
-| Log, coverage, `dist-ssr/`, cấu hình trình soạn thảo | Có thể bỏ qua khi cài bản demo. |
+Hệ thống hỗ trợ ba vai trò người dùng với chức năng và phạm vi quyền hạn khác nhau.
 
-## Ghi chú
+Chức năng thanh toán sử dụng cổng thanh toán giả lập, không phát sinh giao dịch tài chính thực tế.
 
-- Lần sau chỉ cần bật Docker, chạy `docker compose up -d` nếu hai container chưa chạy, rồi mở lại backend và frontend như Bước 4. Chạy lại `db:deploy` khi có migration mới. Build lại khi frontend hoặc `VITE_API_URL` thay đổi.
-- Nếu web mở được nhưng tải danh mục báo lỗi, kiểm tra backend ở cổng `3001` và địa chỉ web trong `CORS_ORIGIN`.
-- Để dừng, bấm **Ctrl+C** ở hai terminal. Bạn có thể dùng `docker compose stop` trong `backend/` để dừng PostgreSQL và Redis. Compose giữ dữ liệu PostgreSQL trong volume `mw_pgdata`.
-- Nếu đưa lên máy chủ, phục vụ `frontend/dist/` qua HTTPS, cấu hình các đường dẫn giao diện trả về `index.html` và đặt `VITE_API_URL`, `CORS_ORIGIN` theo địa chỉ thật. Dùng tài khoản, khóa JWT và cấu hình SMTP của môi trường triển khai.
+---
+
+## KHỞI ĐỘNG LẠI DỰ ÁN
+
+Ở những lần sử dụng tiếp theo, không cần cài lại thư viện hoặc khởi tạo lại dữ liệu.
+
+Mở Docker Desktop và hai terminal tại thư mục gốc của dự án.
+
+**Terminal 1 – Backend**
+
+```powershell
+cd backend
+docker compose up -d
+npm.cmd start
+```
+
+**Terminal 2 – Frontend**
+
+```powershell
+cd frontend
+npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+Nếu mã nguồn frontend có thay đổi hoặc chưa có bản build, chạy `npm.cmd run build` trước khi chạy preview.
+
+---
+
+## GHI CHÚ VÀ XỬ LÝ LỖI
+
+- **Lỗi Docker:** Kiểm tra Docker Desktop đã được khởi động hay chưa.
+- **Lỗi kết nối database:** Kiểm tra trạng thái PostgreSQL và Redis bằng `docker compose ps` trong thư mục `backend/`.
+- **Không đăng nhập được:** Kiểm tra đã thực hiện lệnh `npm.cmd run db:seed` hay chưa.
+- **Website không tải được dữ liệu:** Kiểm tra backend đang chạy tại cổng 3001 và cấu hình `CORS_ORIGIN` trong `backend/.env`.
+- **Không nhận được OTP:** Kiểm tra cấu hình Gmail SMTP hoặc sử dụng Lựa chọn B để lấy mã OTP từ terminal backend.
+- **Lỗi trùng cổng:** Đảm bảo các cổng 3001, 4173, 5432 và 6379 không bị ứng dụng khác sử dụng. Có thể kiểm tra bằng lệnh:
+
+```powershell
+netstat -ano | findstr :3001
+```
+
+Thay `3001` bằng cổng cần kiểm tra.
+
+- Sau khi chỉnh sửa `backend/.env`, cần khởi động lại backend để áp dụng cấu hình mới.
